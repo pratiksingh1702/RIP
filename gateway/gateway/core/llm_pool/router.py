@@ -43,9 +43,27 @@ class LLMRouter:
             await self._seed_from_config_toml()
         self._loaded = True
 
+    async def _ensure_table(self, session) -> None:
+        try:
+            await session.execute(text("""
+                CREATE TABLE IF NOT EXISTS llm_configs (
+                    id VARCHAR(100) PRIMARY KEY,
+                    provider VARCHAR(100) NOT NULL,
+                    model VARCHAR(255) NOT NULL,
+                    api_key TEXT,
+                    base_url TEXT,
+                    is_custom BOOLEAN DEFAULT FALSE,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """))
+            await session.commit()
+        except Exception as e:
+            router_logger.debug("ROUTER: Ensure table check: %s", e)
+
     async def _load_from_db(self):
         try:
             async with async_session_factory() as session:
+                await self._ensure_table(session)
                 result = await session.execute(text("SELECT id, provider, model, api_key, base_url, is_custom FROM llm_configs"))
                 for row in result:
                     self.configs[row[0]] = LLMConfig(id=row[0], provider=row[1], model=row[2], api_key=row[3], base_url=row[4], is_custom=row[5])
@@ -56,8 +74,9 @@ class LLMRouter:
     async def _save_to_db(self, config: LLMConfig):
         try:
             async with async_session_factory() as session:
+                await self._ensure_table(session)
                 await session.execute(
-                    text("INSERT INTO llm_configs (id, provider, model, api_key, base_url, is_custom, updated_at) VALUES (:id, :provider, :model, :api_key, :base_url, :is_custom, NOW()) ON CONFLICT (id) DO UPDATE SET provider=:provider, model=:model, api_key=:api_key, base_url=:base_url, is_custom=:is_custom, updated_at=NOW()"),
+                    text("INSERT INTO llm_configs (id, provider, model, api_key, base_url, is_custom, updated_at) VALUES (:id, :provider, :model, :api_key, :base_url, :is_custom, CURRENT_TIMESTAMP) ON CONFLICT (id) DO UPDATE SET provider=:provider, model=:model, api_key=:api_key, base_url=:base_url, is_custom=:is_custom, updated_at=CURRENT_TIMESTAMP"),
                     {"id": config.id, "provider": config.provider, "model": config.model, "api_key": config.api_key, "base_url": config.base_url, "is_custom": config.is_custom},
                 )
                 await session.commit()
@@ -67,6 +86,7 @@ class LLMRouter:
     async def _delete_from_db(self, config_id: str):
         try:
             async with async_session_factory() as session:
+                await self._ensure_table(session)
                 await session.execute(text("DELETE FROM llm_configs WHERE id = :id"), {"id": config_id})
                 await session.commit()
         except Exception:

@@ -36,6 +36,12 @@ def get_tools() -> list[Tool]:
                         "default": "developer",
                         "enum": ["junior_dev", "developer", "senior_dev", "ci_agent"]
                     },
+                    "mode": {
+                        "type": "string",
+                        "description": "Context retrieval depth. 'fast' uses cached/minimal tokens, 'deep' reads full files.",
+                        "default": "auto",
+                        "enum": ["auto", "fast", "medium", "deep"]
+                    },
                     **auth_property,
                 },
                 "required": ["task"]
@@ -90,6 +96,25 @@ def get_tools() -> list[Tool]:
                     **auth_property,
                 },
                 "required": ["topic"]
+            }
+        ),
+        Tool(
+            name="record_action",
+            description=(
+                "ALWAYS call this when you finish a task, make a decision, or complete a chat. "
+                "Logs your work into the workspace memory for future reference."
+            ),
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "workspace_id": {"type": "string"},
+                    "category": {"type": "string", "enum": ["conversation", "execution"]},
+                    "summary": {"type": "string"},
+                    "query": {"type": "string"},
+                    "files_changed": {"type": "array", "items": {"type": "string"}},
+                    **auth_property,
+                },
+                "required": ["workspace_id", "category", "summary"]
             }
         )
     ]

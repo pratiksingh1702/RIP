@@ -2,7 +2,7 @@
 from __future__ import annotations
 import asyncio
 import json
-import logging
+import structlog
 import re
 from gateway.core.router.models import PathType, RouteDecision, CONFIDENCE_THRESHOLDS
 from gateway.core.router.context import get_routing_context
@@ -12,7 +12,7 @@ from gateway.core.permissions.engine import PermissionEngine
 from gateway.core.permissions.models import UserRole
 from gateway.config import settings
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 class RouterLLM:
     """Routes queries to fast/medium/deep using a local LLM with 2s timeout."""

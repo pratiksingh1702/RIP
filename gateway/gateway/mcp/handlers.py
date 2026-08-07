@@ -18,8 +18,9 @@ async def handle_get_context(arguments: dict[str, Any]) -> str:
         task = arguments["task"]
         max_tokens = arguments.get("max_tokens", 12000)
         role = arguments.get("role", "developer")
+        mode = arguments.get("mode", "auto")
 
-        result = await pipeline.get_context(task, max_tokens, role)
+        result = await pipeline.get_context(task, max_tokens, role, effort=mode)
 
         output = [
             f"## Context for: {task[:100]}",
@@ -110,3 +111,27 @@ async def handle_validate_change(arguments: dict[str, Any]) -> str:
     except Exception as e:
         logger.error("Error in validate_change", error=str(e))
         return f"Error validating change: {str(e)}"
+
+
+async def handle_record_action(arguments: dict[str, Any]) -> str:
+    """Handle record_action tool call."""
+    try:
+        ws = arguments.get("workspace_id", "default")
+        from gateway.core.workspace.memory import get_workspace_memory
+        
+        entry_id = await get_workspace_memory().record(
+            workspace_id=ws,
+            category=arguments["category"],
+            summary=arguments["summary"],
+            query=arguments.get("query"),
+            files_changed=arguments.get("files_changed")
+        )
+        import json
+        return json.dumps({
+            "status": "success", 
+            "memory_id": entry_id, 
+            "message": "Action permanently recorded to workspace memory."
+        })
+    except Exception as e:
+        logger.error("Error in record_action", error=str(e))
+        return f"Error recording action: {str(e)}"

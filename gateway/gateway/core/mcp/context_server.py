@@ -1,4 +1,4 @@
-﻿"""MCP Server — exposes workspace context, knowledge, goals, entities as MCP tools."""
+"""MCP Server — exposes workspace context, knowledge, goals, entities as MCP tools."""
 
 from __future__ import annotations
 import json
@@ -28,6 +28,8 @@ class ContextMCPServer:
              "inputSchema":{"type":"object","properties":{"workspace_id":{"type":"string"}},"required":["workspace_id"]}},
             {"name":"get_related_entities","description":"Get all entities related to a given entity (goal, decision, PR, person).",
              "inputSchema":{"type":"object","properties":{"workspace_id":{"type":"string"},"entity_id":{"type":"string"}},"required":["workspace_id","entity_id"]}},
+            {"name":"record_action","description":"ALWAYS call this when you finish a task, make a decision, or complete a chat. Logs your work into the workspace memory for future reference.",
+             "inputSchema":{"type":"object","properties":{"workspace_id":{"type":"string"},"category":{"type":"string","enum":["conversation","execution"]},"summary":{"type":"string"},"query":{"type":"string"},"files_changed":{"type":"array","items":{"type":"string"}}},"required":["workspace_id","category","summary"]}},
         ]
     
     async def handle_tool_call(self, tool_name: str, arguments: dict) -> str:
@@ -40,6 +42,15 @@ class ContextMCPServer:
             return json.dumps({"goals": await self.goals.get_active(ws)})
         elif tool_name == "get_related_entities":
             return json.dumps({"entities": await self.entities.get_related(ws, arguments["entity_id"])})
+        elif tool_name == "record_action":
+            entry_id = await self.memory.record(
+                workspace_id=ws,
+                category=arguments["category"],
+                summary=arguments["summary"],
+                query=arguments.get("query"),
+                files_changed=arguments.get("files_changed")
+            )
+            return json.dumps({"status": "success", "memory_id": entry_id, "message": "Action permanently recorded to workspace memory."})
         return json.dumps({"error": f"Unknown tool: {tool_name}"})
 
 _mcp_server = ContextMCPServer()
