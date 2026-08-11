@@ -173,6 +173,18 @@ class AppDrawer extends ConsumerWidget {
                       isDark: isDark,
                       children: [
                         _CompactRow(
+                          icon: Icons.hub_rounded,
+                          title: 'RIP Pods',
+                          subtitle: 'Feature-scoped agent workspaces',
+                          isDark: isDark,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.pop(context);
+                            context.push('/pods');
+                          },
+                        ),
+                        Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                        _CompactRow(
                           icon: Icons.smart_toy_rounded,
                           title: 'LLM Config',
                           subtitle: 'Configure AI models',

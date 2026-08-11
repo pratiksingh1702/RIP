@@ -1,0 +1,1 @@
+"""RIP Pods core module."""

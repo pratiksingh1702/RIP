@@ -543,4 +543,144 @@ class SupervisorTaskLogModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
 
+# ---- RIP Pods Models ----
+
+
+class FeaturePodModel(Base):
+    """Feature Pod — isolated engineering team workspace."""
+
+    __tablename__ = "feature_pods"
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    owner_user_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    project_id: Mapped[str | None] = mapped_column(String(255))
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    goal_id: Mapped[UUIDType | None] = mapped_column(PortableUUID)
+    goal_description: Mapped[str | None] = mapped_column(Text)
+    template_id: Mapped[UUIDType | None] = mapped_column(PortableUUID)
+    branch_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active, paused, archived
+    token_budget: Mapped[int | None] = mapped_column(Integer)
+    spend_limit_usd: Mapped[float | None] = mapped_column(Float)
+    spend_to_date_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    llm_provider: Mapped[str] = mapped_column(String(50), default="google")
+    llm_model: Mapped[str] = mapped_column(String(100), default="gemini-2.5-flash")
+    llm_api_key_ref: Mapped[str | None] = mapped_column(String(120), ForeignKey("source_credentials.ref", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PodContextScopeModel(Base):
+    """Context scope definition for a feature pod."""
+
+    __tablename__ = "pod_context_scopes"
+
+    pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), primary_key=True)
+    pinned_files: Mapped[list[str]] = mapped_column(PortableArray(Text), default=list)
+    pinned_entities: Mapped[list[str]] = mapped_column(PortableArray(Text), default=list)
+    auto_expand_hops: Mapped[int] = mapped_column(Integer, default=2)
+    refresh_policy: Mapped[str] = mapped_column(String(20), default="live")  # snapshot, live
+
+
+class PodSourceModel(Base):
+    """MCP sources attached to a feature pod."""
+
+    __tablename__ = "pod_sources"
+    __table_args__ = (UniqueConstraint("pod_id", "source_id", name="uq_pod_source"),)
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), nullable=False)
+    source_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("registered_sources.id", ondelete="CASCADE"), nullable=False)
+
+
+class PodAgentModel(Base):
+    """Standing agents within a pod (Lead, Supervisor)."""
+
+    __tablename__ = "pod_agents"
+    __table_args__ = (UniqueConstraint("pod_id", "role", name="uq_pod_agent_role"),)
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # lead, supervisor
+    system_prompt: Mapped[str | None] = mapped_column(Text)
+
+
+class PodThreadMessageModel(Base):
+    """Standing conversation thread for a pod."""
+
+    __tablename__ = "pod_thread_messages"
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # user, lead, supervisor, system
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    tokens_used: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class WorkerRunModel(Base):
+    """Ephemeral worker executions within a pod."""
+
+    __tablename__ = "worker_runs"
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), nullable=False, index=True)
+    subtask: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="running")  # running, completed, failed, stuck
+    tool_calls_json: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    diff_produced: Mapped[str | None] = mapped_column(Text)
+    supervisor_verdict: Mapped[str | None] = mapped_column(String(30))  # approved, changes_requested, flagged
+    heartbeat_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DiffReviewModel(Base):
+    """Hunk-level diff reviews for worker runs."""
+
+    __tablename__ = "diff_reviews"
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    worker_run_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("worker_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    hunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    hunk_diff: Mapped[str] = mapped_column(Text, nullable=False)
+    reasoning: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending, accepted, rejected
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PodTemplateModel(Base):
+    """Reusable Pod presets."""
+
+    __tablename__ = "pod_templates"
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    owner_user_id: Mapped[str | None] = mapped_column(String(255))
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    default_role_config: Mapped[dict] = mapped_column(JSON, default=dict)
+    is_system_template: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class PodFileLockModel(Base):
+    """Soft locks on files touched by active pods."""
+
+    __tablename__ = "pod_file_locks"
+    __table_args__ = (UniqueConstraint("file_path", name="uq_pod_file_lock"),)
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), nullable=False)
+    file_path: Mapped[str] = mapped_column(Text, nullable=False)
+    locked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+
    

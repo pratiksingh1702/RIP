@@ -12,13 +12,25 @@ logger = structlog.get_logger(__name__)
 ToolHandler = Callable[[dict[str, Any]], Awaitable[str]]
 
 
+import time
+
 async def with_logging(tool_name: str, arguments: dict[str, Any], handler: ToolHandler) -> str:
     """Run a tool handler with consistent structured logging."""
-    logger.info("MCP tool request started", tool=tool_name)
+    start_time = time.time()
+    logger.info(f">>> MCP TOOL REQUEST: {tool_name}", inputs=arguments)
     try:
         result = await handler(arguments)
-        logger.info("MCP tool request completed", tool=tool_name, bytes=len(result))
+        duration = round(time.time() - start_time, 3)
+        logger.info(f"<<< MCP TOOL RESPONSE: {tool_name}", 
+            duration_sec=duration,
+            bytes=len(result),
+            output=result
+        )
         return result
     except Exception as exc:
-        logger.exception("MCP tool request failed", tool=tool_name, error=str(exc))
+        duration = round(time.time() - start_time, 3)
+        logger.exception(f"!!! MCP TOOL FAILED: {tool_name}", 
+            duration_sec=duration,
+            error=str(exc)
+        )
         raise

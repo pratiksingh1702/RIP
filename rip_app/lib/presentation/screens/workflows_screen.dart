@@ -192,6 +192,7 @@ Future<void> _showPortPicker(String sourceStepId, String targetStepId, String so
                 (_) => _loadRun(selected, widget.initialRunId!));
           }
           return _CanvasShell(
+            paletteBlocks: const [],
             workflow: selected,
             workflows: items,
             runId: _runId,
@@ -632,7 +633,7 @@ class _CanvasShell extends StatelessWidget {
       required this.onImport,
       required this.onBulkMove,
       required this.onBlockTap,
-      required this.paletteBlocks});
+      this.paletteBlocks = const []});
   final Map<String, dynamic> workflow;
   final List<dynamic> workflows;
   final List<dynamic> paletteBlocks;

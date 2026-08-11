@@ -39,6 +39,23 @@ mcp_app = typer.Typer(help="MCP helpers")
 app.add_typer(mcp_app, name="mcp")
 
 
+import logging
+
+@app.callback()
+def main_callback(
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable verbose debug logging across all commands")
+):
+    """Context Gateway CLI - intelligent context orchestration."""
+    level = logging.DEBUG if verbose else logging.INFO
+    root = logging.getLogger()
+    root.setLevel(level)
+    if not root.handlers:
+        handler = logging.StreamHandler(sys.stderr)
+        formatter = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s", datefmt="%Y-%m-%dT%H:%M:%SZ")
+        handler.setFormatter(formatter)
+        root.addHandler(handler)
+
+
 @app.command()
 def start():
     """Start the Context Gateway HTTP server."""
@@ -326,6 +343,28 @@ def mcp_server():
     from gateway.mcp.server import main
 
     asyncio.run(main())
+
+
+@app.command("mcp-test")
+def mcp_test():
+    """Run an end-to-end MCP tool call test directly in the terminal with full debug logs."""
+    import asyncio
+    from gateway.mcp.handlers import handle_record_action, handle_get_context
+
+    async def _test():
+        print("\n================================================================================")
+        print("RUNNING MCP HANDLER TERMINAL TEST")
+        print("================================================================ algorithm\n")
+        
+        print(">>> 1. Testing record_action handler...")
+        res1 = await handle_record_action({"category": "execution", "summary": "Terminal CLI debug test"})
+        print(f"\n<<< Response: {res1}\n")
+
+        print(">>> 2. Testing get_context handler...")
+        res2 = await handle_get_context({"task": "Terminal CLI debug test", "mode": "fast"})
+        print(f"\n<<< Response:\n{res2}\n")
+
+    asyncio.run(_test())
 
 
 @app.command("add")

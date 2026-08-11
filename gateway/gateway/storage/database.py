@@ -39,7 +39,8 @@ async def ensure_storage_schema() -> None:
     from sqlalchemy import text
 
     async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(lambda sync_conn: Base.metadata.create_all(sync_conn))
+
         # Handle SQLite column additions if DB was initialized with an older schema
         for col_def in [
             "project_id VARCHAR",

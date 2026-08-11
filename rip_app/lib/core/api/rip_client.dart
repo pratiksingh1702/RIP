@@ -1559,7 +1559,271 @@ class RipClient {
     final response = await _dio.post('/gateway/api/sources/marketplace/validate', data: serverJson, cancelToken: cancelToken);
     return response.data as Map<String, dynamic>;
   }
+
+  // ---- RIP Pods API Methods ----
+
+  Future<Response> _getPodRouteFallback(String path, {Map<String, dynamic>? queryParameters, CancelToken? cancelToken}) async {
+    final altPath = path.startsWith('/gateway') ? path.replaceFirst('/gateway', '') : '/gateway$path';
+    try {
+      return await _dio.get(path, queryParameters: queryParameters, cancelToken: cancelToken);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return await _dio.get(altPath, queryParameters: queryParameters, cancelToken: cancelToken);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Response> _postPodRouteFallback(String path, {Object? data, CancelToken? cancelToken}) async {
+    final altPath = path.startsWith('/gateway') ? path.replaceFirst('/gateway', '') : '/gateway$path';
+    try {
+      return await _dio.post(path, data: data, cancelToken: cancelToken);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return await _dio.post(altPath, data: data, cancelToken: cancelToken);
+      }
+      rethrow;
+    }
+  }
+
+  Future<List<dynamic>> listPods({String? projectId, CancelToken? cancelToken}) async {
+    try {
+      final response = await _getPodRouteFallback(
+        '/gateway/api/v1/pods',
+        queryParameters: {
+          if (projectId != null) 'project_id': projectId,
+        },
+        cancelToken: cancelToken,
+      );
+      final data = response.data as Map<String, dynamic>;
+      return data['pods'] as List? ?? [];
+    } catch (e) {
+      RipLogger.error('listPods failed', tag: 'RipClient_Pods', error: e);
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> createPod({
+    required String name,
+    String goalDescription = '',
+    String? projectId,
+    List<String> pinnedFiles = const [],
+    double spendLimitUsd = 5.0,
+    String llmProvider = 'google',
+    String llmModel = 'gemini-2.5-flash',
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/pods',
+      data: {
+        'name': name,
+        'goal_description': goalDescription,
+        if (projectId != null) 'project_id': projectId,
+        'pinned_files': pinnedFiles,
+        'spend_limit_usd': spendLimitUsd,
+        'llm_provider': llmProvider,
+        'llm_model': llmModel,
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> getPod(String podId, {CancelToken? cancelToken}) async {
+    final response = await _getPodRouteFallback('/gateway/api/v1/pods/$podId', cancelToken: cancelToken);
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> sendPodMessage(
+    String podId,
+    String message, {
+    String? projectRoot,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/messages',
+      data: {
+        'message': message,
+        if (projectRoot != null) 'project_root': projectRoot,
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> getPodThread(String podId, {CancelToken? cancelToken}) async {
+    final response = await _getPodRouteFallback('/gateway/api/v1/pods/$podId/thread', cancelToken: cancelToken);
+    final data = response.data as Map<String, dynamic>;
+    return data['messages'] as List? ?? [];
+  }
+
+  Future<List<dynamic>> getPodApprovals({CancelToken? cancelToken}) async {
+    try {
+      final response = await _getPodRouteFallback('/gateway/api/v1/pods/approvals', cancelToken: cancelToken);
+      final data = response.data as Map<String, dynamic>;
+      return data['inbox'] as List? ?? [];
+    } catch (e) {
+      RipLogger.error('getPodApprovals failed', tag: 'RipClient_Pods', error: e);
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> reviewHunk(
+    String podId,
+    String hunkId,
+    String action, {
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/diffs/$hunkId/review',
+      data: {'action': action},
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updatePod(
+    String podId, {
+    String? name,
+    String? goalDescription,
+    double? spendLimitUsd,
+    String? status,
+    String? llmProvider,
+    String? llmModel,
+    String? llmApiKeyRef,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _patchPodRouteFallback(
+      '/gateway/api/v1/pods/$podId',
+      data: {
+        if (name != null) 'name': name,
+        if (goalDescription != null) 'goal_description': goalDescription,
+        if (spendLimitUsd != null) 'spend_limit_usd': spendLimitUsd,
+        if (status != null) 'status': status,
+        if (llmProvider != null) 'llm_provider': llmProvider,
+        if (llmModel != null) 'llm_model': llmModel,
+        if (llmApiKeyRef != null) 'llm_api_key_ref': llmApiKeyRef,
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Response> _patchPodRouteFallback(String path, {Object? data, CancelToken? cancelToken}) async {
+    final altPath = path.startsWith('/gateway') ? path.replaceFirst('/gateway', '') : '/gateway$path';
+    try {
+      return await _dio.patch(path, data: data, cancelToken: cancelToken);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return await _dio.patch(altPath, data: data, cancelToken: cancelToken);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Response> _putPodRouteFallback(String path, {Object? data, CancelToken? cancelToken}) async {
+    final altPath = path.startsWith('/gateway') ? path.replaceFirst('/gateway', '') : '/gateway$path';
+    try {
+      return await _dio.put(path, data: data, cancelToken: cancelToken);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return await _dio.put(altPath, data: data, cancelToken: cancelToken);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Response> _deletePodRouteFallback(String path, {CancelToken? cancelToken}) async {
+    final altPath = path.startsWith('/gateway') ? path.replaceFirst('/gateway', '') : '/gateway$path';
+    try {
+      return await _dio.delete(path, cancelToken: cancelToken);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return await _dio.delete(altPath, cancelToken: cancelToken);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> getPodAgents(String podId, {CancelToken? cancelToken}) async {
+    final response = await _getPodRouteFallback('/gateway/api/v1/pods/$podId/agents', cancelToken: cancelToken);
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updatePodAgent(
+    String podId,
+    String role, {
+    required String systemPrompt,
+    String? llmProvider,
+    String? llmModel,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _putPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/agents/$role',
+      data: {
+        'system_prompt': systemPrompt,
+        if (llmProvider != null) 'llm_provider': llmProvider,
+        if (llmModel != null) 'llm_model': llmModel,
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> getPodSources(String podId, {CancelToken? cancelToken}) async {
+    try {
+      final response = await _getPodRouteFallback('/gateway/api/v1/pods/$podId/sources', cancelToken: cancelToken);
+      final data = response.data as Map<String, dynamic>;
+      return data['sources'] as List? ?? [];
+    } catch (e) {
+      RipLogger.error('getPodSources failed', tag: 'RipClient_Pods', error: e);
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> attachPodSource(String podId, String sourceId, {CancelToken? cancelToken}) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/sources',
+      data: {'source_id': sourceId},
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> detachPodSource(String podId, String sourceId, {CancelToken? cancelToken}) async {
+    final response = await _deletePodRouteFallback(
+      '/gateway/api/v1/pods/$podId/sources/$sourceId',
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> addWorkerAgent(
+    String podId, {
+    required String subtask,
+    String llmProvider = 'google',
+    String llmModel = 'gemini-2.5-flash',
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/workers',
+      data: {
+        'subtask': subtask,
+        'llm_provider': llmProvider,
+        'llm_model': llmModel,
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> archivePod(String podId, {CancelToken? cancelToken}) async {
+    final response = await _postPodRouteFallback('/gateway/api/v1/pods/$podId/archive', cancelToken: cancelToken);
+    return response.data as Map<String, dynamic>;
+  }
 }
+
+
 
 
 

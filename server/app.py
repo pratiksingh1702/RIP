@@ -49,6 +49,7 @@ from gateway.server.routers import (
     health as gateway_health,
     metrics as gateway_metrics,
     oauth as gateway_oauth,
+    pods as gateway_pods,
     settings as gateway_settings,
     sessions as gateway_sessions,
     sources as gateway_sources,
@@ -191,6 +192,30 @@ def create_app() -> FastAPI:
         gateway_sandbox.router,
         prefix="/gateway/api/sandbox",
         tags=["gateway-sandbox"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_pods.router,
+        prefix="/gateway/api/v1",
+        tags=["gateway-pods"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_pods.router,
+        prefix="/gateway/api",
+        tags=["gateway-pods"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_pods.router,
+        prefix="/api/v1",
+        tags=["gateway-pods"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_pods.router,
+        prefix="/api",
+        tags=["gateway-pods"],
         dependencies=[Depends(verify_api_key)],
     )
     app.include_router(file_tree_router, dependencies=[Depends(verify_api_key)])

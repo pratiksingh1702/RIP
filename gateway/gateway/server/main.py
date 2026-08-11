@@ -22,6 +22,7 @@ from gateway.server.routers import (
     health,
     metrics,
     oauth,
+    pods,
     sessions,
     sources,
     supervisor,
@@ -140,6 +141,10 @@ def create_app() -> FastAPI:
     app.include_router(feedback.router, prefix="/api/feedback", tags=["feedback"])
     app.include_router(workflows.router, prefix="/api/workflows", tags=["workflows"])
     app.include_router(active_project.router, prefix="/api/projects", tags=["projects"])
+    app.include_router(pods.router, prefix="/api/v1", tags=["pods"])
+    app.include_router(pods.router, prefix="/gateway/api/v1", tags=["pods"])
+    app.include_router(pods.router, prefix="/api", tags=["pods"])
+    app.include_router(pods.router, prefix="/gateway/api", tags=["pods"])
     app.include_router(supervisor.router)
 
     return app

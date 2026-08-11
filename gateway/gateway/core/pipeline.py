@@ -50,10 +50,29 @@ class GatewayPipeline:
         trace_session_id: str | None = None,
         project_id: str | None = None,
         user_id: str | None = None,
+        pod_id: str | None = None,
         effort: str = "auto",
         event_sink=None,
     ) -> ContextPackage:
         """Route to fast/medium/deep path based on Router LLM decision."""
+        if pod_id:
+            from gateway.core.pod.pod_engine import get_pod_engine
+            pod = await get_pod_engine().get_pod(pod_id)
+            if pod and pod.get("status") == "paused":
+                logger.warning("Pipeline: Pod %s is PAUSED. Halting context pipeline.", pod_id)
+                return ContextPackage(
+                    session_id=pod_id,
+                    intent="paused",
+                    domain="general",
+                    context=[],
+                    tokens_used=0,
+                    tokens_retrieved=0,
+                    token_allocation={},
+                    score_summary=[],
+                    conflicts=[],
+                    warnings=["Pod is PAUSED due to budget spend limit."],
+                )
+
         if max_tokens is None:
             editable_settings = await get_gateway_settings()
             max_tokens = int(editable_settings.get("default_max_tokens", 12000))

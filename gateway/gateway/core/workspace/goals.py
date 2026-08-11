@@ -55,8 +55,8 @@ class GoalEngine:
         try:
             async with async_session_factory() as session:
                 await session.execute(text("""
-                    UPDATE workspace_goals SET progress=:p,
-                    status=CASE WHEN :p>=100 THEN 'completed' ELSE status END,
+                    UPDATE workspace_goals SET progress=CAST(:p AS REAL),
+                    status=CASE WHEN CAST(:p AS REAL)>=100 THEN 'completed' ELSE status END,
                     updated_at=CURRENT_TIMESTAMP WHERE id=:id
                 """), {"p":min(progress,100),"id":goal_id})
                 await session.commit()

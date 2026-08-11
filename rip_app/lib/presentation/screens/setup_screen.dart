@@ -107,6 +107,57 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     }
   }
 
+  Future<void> _testConnectionAndLogin() async {
+    final serverUrl = _serverUrlController.text.trim();
+    if (serverUrl.isEmpty) {
+      setState(() => _connectionError = 'Please enter a valid Server URL');
+      return;
+    }
+
+    setState(() {
+      _isTestingConnection = true;
+      _connectionError = null;
+    });
+
+    try {
+      await ref.read(settingsNotifierProvider.notifier).saveServerUrl(serverUrl);
+      if (_apiKeyController.text.trim().isNotEmpty) {
+        await ref.read(settingsNotifierProvider.notifier).saveApiKey(_apiKeyController.text.trim());
+      }
+
+      final client = RipClient(
+        serverUrl: serverUrl,
+        apiKey: _apiKeyController.text.trim().isEmpty ? null : _apiKeyController.text.trim(),
+      );
+
+      final isConnected = await client.healthCheck();
+
+      if (mounted) {
+        ref.read(gatewayRoleProvider.notifier).state = _role;
+        try {
+          await _saveGatewayDefaults(client);
+        } catch (_) {}
+        setState(() {
+          _isConnected = isConnected;
+        });
+        context.go('/chat');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _connectionError = 'Connection failed: $e. Navigating anyway...';
+        });
+        context.go('/chat');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isTestingConnection = false;
+        });
+      }
+    }
+  }
+
   Future<void> _handleOAuthLogin(String provider) async {
     final serverUrl = _serverUrlController.text.trim();
     if (serverUrl.isEmpty) {
@@ -278,7 +329,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                     RipTextField(
                       label: 'Server URL',
                       controller: _serverUrlController,
-                      hintText: 'http://192.168.1.70:8000',
+                      hintText: 'http://10.10.204.163:8000',
                       keyboardType: TextInputType.url,
                       customSuffixIcon: PopupMenuButton<String>(
                         icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
@@ -289,25 +340,64 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                         },
                         itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
                           const PopupMenuItem<String>(
-                            value: 'http://192.168.1.70:8000',
-                            child: Text('Default (192.168.1.70)'),
+                            value: 'http://10.10.204.163:8000',
+                            child: Text('Current Wi-Fi IP (10.10.204.163:8000)'),
                           ),
                           const PopupMenuItem<String>(
                             value: 'http://localhost:8000',
-                            child: Text('Localhost (iOS/Web)'),
+                            child: Text('Localhost (Windows / Desktop)'),
                           ),
                           const PopupMenuItem<String>(
                             value: 'http://10.0.2.2:8000',
-                            child: Text('Emulator (Android)'),
+                            child: Text('Android Emulator (10.0.2.2:8000)'),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 14),
 
-                    // --- SIGN IN WITH OAUTH (FIRST MANDATORY STEP) ---
+                    RipTextField(
+                      label: 'API Key (Optional)',
+                      controller: _apiKeyController,
+                      hintText: 'Enter API key if configured (e.g. rip_...)',
+                    ),
+                    const SizedBox(height: 20),
+
+                    // --- DIRECT CONNECT & GET IN BUTTON ---
+                    RipButton.primary(
+                      label: _isTestingConnection ? 'Connecting to Server...' : 'Connect & Get In 🚀',
+                      isLoading: _isTestingConnection,
+                      onPressed: _testConnectionAndLogin,
+                      isFullWidth: true,
+                    ),
+                    const SizedBox(height: 10),
+
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        side: const BorderSide(color: AppColors.primary),
+                      ),
+                      onPressed: () async {
+                        final url = _serverUrlController.text.trim();
+                        if (url.isNotEmpty) {
+                          await ref.read(settingsNotifierProvider.notifier).saveServerUrl(url);
+                        }
+                        if (_apiKeyController.text.trim().isNotEmpty) {
+                          await ref.read(settingsNotifierProvider.notifier).saveApiKey(_apiKeyController.text.trim());
+                        }
+                        if (mounted) context.go('/chat');
+                      },
+                      child: Text(
+                        'Direct Login (Skip Check) ➔',
+                        style: AppTextStyles.bodyMdBold.copyWith(color: AppColors.primary),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+
+                    // --- SIGN IN WITH OAUTH (ALTERNATIVE) ---
                     Text(
-                      'SIGN IN TO CONTINUE',
+                      'OR SIGN IN WITH OAUTH',
                       style: AppTextStyles.caption.copyWith(
                         color: AppColors.textSecondary,
                         fontWeight: FontWeight.w700,

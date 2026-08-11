@@ -19,7 +19,10 @@ import '../screens/llm_settings_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/projects_screen.dart';
 import '../screens/project_details_screen.dart';
+import '../screens/pods_screen.dart';
+import '../screens/pod_detail_screen.dart';
 import '../widgets/overlays/first_time_github_onboarding_dialog.dart';
+
 
 class _OAuthCallbackWidget extends ConsumerStatefulWidget {
   final String? apiKey;
@@ -124,6 +127,12 @@ final appRouter = GoRouter(
     }),
     GoRoute(path: '/audit', builder: (context, state) => const GatewayAuditScreen()),
     GoRoute(path: '/agent-runs', builder: (context, state) => const AgentRunsScreen()),
+    GoRoute(path: '/pods', builder: (context, state) => const PodsScreen()),
+    GoRoute(
+      path: '/pods/:podId',
+      builder: (context, state) => PodDetailScreen(podId: state.pathParameters['podId']!),
+    ),
+
     GoRoute(path: '/llm-settings', builder: (context, state) => const LlmSettingsScreen()),
     GoRoute(path: '/mcp-export', builder: (context, state) => const McpExportScreen()),
     GoRoute(
