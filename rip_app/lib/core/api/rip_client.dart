@@ -1801,27 +1801,149 @@ class RipClient {
   Future<Map<String, dynamic>> addWorkerAgent(
     String podId, {
     required String subtask,
-    String llmProvider = 'google',
-    String llmModel = 'gemini-2.5-flash',
+    String? assignedPodAgentId,
+    String? parentRunId,
     CancelToken? cancelToken,
   }) async {
     final response = await _postPodRouteFallback(
       '/gateway/api/v1/pods/$podId/workers',
       data: {
         'subtask': subtask,
-        'llm_provider': llmProvider,
-        'llm_model': llmModel,
+        if (assignedPodAgentId != null) 'assigned_pod_agent_id': assignedPodAgentId,
+        if (parentRunId != null) 'parent_run_id': parentRunId,
       },
       cancelToken: cancelToken,
     );
     return response.data as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> attachAgentToPod(
+    String podId, {
+    required String customAgentId,
+    required String role,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/agents',
+      data: {
+        'custom_agent_id': customAgentId,
+        'role': role,
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> instructWorker(
+    String podId,
+    String runId,
+    String message, {
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/workers/$runId/instruct',
+      data: {'message': message},
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> getPodWorkers(String podId, {CancelToken? cancelToken}) async {
+    final response = await _getPodRouteFallback('/gateway/api/v1/pods/$podId/workers', cancelToken: cancelToken);
+    final data = response.data as Map<String, dynamic>;
+    return data['runs'] as List? ?? [];
+  }
+
   Future<Map<String, dynamic>> archivePod(String podId, {CancelToken? cancelToken}) async {
     final response = await _postPodRouteFallback('/gateway/api/v1/pods/$podId/archive', cancelToken: cancelToken);
     return response.data as Map<String, dynamic>;
   }
+
+  // ---- RIP Custom Agents API Methods ----
+
+  Future<List<Map<String, dynamic>>> listCustomAgents({CancelToken? cancelToken}) async {
+    try {
+      final response = await _getPodRouteFallback('/gateway/api/v1/agents', cancelToken: cancelToken);
+      final data = response.data as Map<String, dynamic>;
+      final list = data['agents'] as List? ?? [];
+      return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<Map<String, dynamic>> createCustomAgent({
+    required String name,
+    String avatarIcon = 'psychology',
+    String role = 'worker',
+    required String systemPrompt,
+    String llmProvider = 'google',
+    String llmModel = 'gemini-2.5-flash',
+    double spendLimitUsd = 2.0,
+    int maxTokensPerRun = 8192,
+    List<String>? attachedTools,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _postPodRouteFallback(
+      '/gateway/api/v1/agents',
+      data: {
+        'name': name,
+        'avatar_icon': avatarIcon,
+        'role': role,
+        'system_prompt': systemPrompt,
+        'llm_provider': llmProvider,
+        'llm_model': llmModel,
+        'spend_limit_usd': spendLimitUsd,
+        'max_tokens_per_run': maxTokensPerRun,
+        'attached_tools': attachedTools ?? ['context_gateway', 'docker_sandbox', 'file_system'],
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateCustomAgent(
+    String agentId, {
+    String? name,
+    String? avatarIcon,
+    String? role,
+    String? systemPrompt,
+    String? llmProvider,
+    String? llmModel,
+    double? spendLimitUsd,
+    int? maxTokensPerRun,
+    List<String>? attachedTools,
+    CancelToken? cancelToken,
+  }) async {
+    final payload = <String, dynamic>{
+      if (name != null) 'name': name,
+      if (avatarIcon != null) 'avatar_icon': avatarIcon,
+      if (role != null) 'role': role,
+      if (systemPrompt != null) 'system_prompt': systemPrompt,
+      if (llmProvider != null) 'llm_provider': llmProvider,
+      if (llmModel != null) 'llm_model': llmModel,
+      if (spendLimitUsd != null) 'spend_limit_usd': spendLimitUsd,
+      if (maxTokensPerRun != null) 'max_tokens_per_run': maxTokensPerRun,
+      if (attachedTools != null) 'attached_tools': attachedTools,
+    };
+    final response = await _dio.put('/gateway/api/v1/agents/$agentId', data: payload, cancelToken: cancelToken);
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> testAgentChat(String agentId, String message, {CancelToken? cancelToken}) async {
+    final response = await _dio.post(
+      '/gateway/api/v1/agents/$agentId/test_chat',
+      data: {'message': message},
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<void> deleteCustomAgent(String agentId, {CancelToken? cancelToken}) async {
+    await _dio.delete('/gateway/api/v1/agents/$agentId', cancelToken: cancelToken);
+  }
 }
+
 
 
 

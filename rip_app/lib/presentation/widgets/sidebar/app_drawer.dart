@@ -185,6 +185,18 @@ class AppDrawer extends ConsumerWidget {
                         ),
                         Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
                         _CompactRow(
+                          icon: Icons.psychology_rounded,
+                          title: 'Agent Pool',
+                          subtitle: 'Manage custom AI agent personas',
+                          isDark: isDark,
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.pop(context);
+                            context.push('/agents');
+                          },
+                        ),
+                        Divider(height: 1, color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                        _CompactRow(
                           icon: Icons.smart_toy_rounded,
                           title: 'LLM Config',
                           subtitle: 'Configure AI models',

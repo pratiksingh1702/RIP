@@ -30,10 +30,17 @@ final podApprovalsInboxProvider = FutureProvider<List<dynamic>>((ref) async {
   return await client.getPodApprovals();
 });
 
-/// Agent configurations (Lead, Supervisor) for a specific pod
-final podAgentsProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, podId) async {
+/// Agent configurations (Lead, Supervisor, Workers) attached to a specific pod
+final podAgentsProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, podId) async {
   final client = ref.watch(ripClientProvider);
-  return await client.getPodAgents(podId);
+  final res = await client.getPodAgents(podId);
+  final agentsData = res['agents'];
+  if (agentsData is Map) {
+    return agentsData.values.toList();
+  } else if (agentsData is List) {
+    return agentsData;
+  }
+  return [];
 });
 
 /// Connected MCP tool sources for a specific pod
@@ -45,7 +52,7 @@ final podSourcesProvider = FutureProvider.autoDispose.family<List<dynamic>, Stri
 /// Ephemeral worker runs / agents for a specific pod
 final podWorkersProvider = FutureProvider.autoDispose.family<List<dynamic>, String>((ref, podId) async {
   final client = ref.watch(ripClientProvider);
-  return await client.getPod(podId).then((pod) => (pod['worker_runs'] as List?) ?? []);
+  return await client.getPodWorkers(podId);
 });
 
 /// Available LLM Pool Models supported by the Context Gateway pipeline

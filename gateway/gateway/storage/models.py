@@ -606,7 +606,12 @@ class PodAgentModel(Base):
 
     id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
     pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), nullable=False)
-    role: Mapped[str] = mapped_column(String(20), nullable=False)  # lead, supervisor
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # lead, supervisor, worker
+    name: Mapped[str | None] = mapped_column(String(255))
+    avatar_icon: Mapped[str | None] = mapped_column(String(50))
+    llm_provider: Mapped[str | None] = mapped_column(String(50))
+    llm_model: Mapped[str | None] = mapped_column(String(100))
+    attached_tools: Mapped[list[str]] = mapped_column(PortableArray(Text), default=list)
     system_prompt: Mapped[str | None] = mapped_column(Text)
 
 
@@ -631,7 +636,10 @@ class WorkerRunModel(Base):
 
     id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
     pod_id: Mapped[UUIDType] = mapped_column(PortableUUID, ForeignKey("feature_pods.id", ondelete="CASCADE"), nullable=False, index=True)
+    assigned_pod_agent_id: Mapped[UUIDType | None] = mapped_column(PortableUUID, ForeignKey("pod_agents.id", ondelete="SET NULL"))
+    parent_run_id: Mapped[UUIDType | None] = mapped_column(PortableUUID, ForeignKey("worker_runs.id", ondelete="CASCADE"))
     subtask: Mapped[str] = mapped_column(Text, nullable=False)
+    interrupt_messages: Mapped[list[dict]] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String(20), default="running")  # running, completed, failed, stuck
     tool_calls_json: Mapped[list[dict]] = mapped_column(JSON, default=list)
     diff_produced: Mapped[str | None] = mapped_column(Text)
@@ -682,5 +690,26 @@ class PodFileLockModel(Base):
     locked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
 
+class CustomAgentModel(Base):
+    """Custom Agent Personas for the user's Agent Pool."""
 
-   
+    __tablename__ = "custom_agents"
+
+    id: Mapped[UUIDType] = mapped_column(PortableUUID, primary_key=True, default=uuid4)
+    owner_user_id: Mapped[str | None] = mapped_column(String(255), index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    avatar_icon: Mapped[str] = mapped_column(String(100), default="psychology")
+    role: Mapped[str] = mapped_column(String(50), default="worker")  # lead, worker, auditor, custom
+    system_prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    llm_provider: Mapped[str] = mapped_column(String(80), default="google")
+    llm_model: Mapped[str] = mapped_column(String(120), default="gemini-2.5-flash")
+    spend_limit_usd: Mapped[float] = mapped_column(Float, default=2.0)
+    max_tokens_per_run: Mapped[int] = mapped_column(Integer, default=8192)
+    attached_tools: Mapped[list[str]] = mapped_column(JSON, default=list)
+    is_preset: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )

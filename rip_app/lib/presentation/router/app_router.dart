@@ -21,6 +21,7 @@ import '../screens/projects_screen.dart';
 import '../screens/project_details_screen.dart';
 import '../screens/pods_screen.dart';
 import '../screens/pod_detail_screen.dart';
+import '../screens/agents_screen.dart';
 import '../widgets/overlays/first_time_github_onboarding_dialog.dart';
 
 
@@ -132,6 +133,7 @@ final appRouter = GoRouter(
       path: '/pods/:podId',
       builder: (context, state) => PodDetailScreen(podId: state.pathParameters['podId']!),
     ),
+    GoRoute(path: '/agents', builder: (context, state) => const AgentsScreen()),
 
     GoRoute(path: '/llm-settings', builder: (context, state) => const LlmSettingsScreen()),
     GoRoute(path: '/mcp-export', builder: (context, state) => const McpExportScreen()),

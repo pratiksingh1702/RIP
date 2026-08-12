@@ -16,6 +16,7 @@ from gateway.core.workflow import seed_workflows
 from gateway.server.middleware.rate_limit import RateLimitMiddleware
 from gateway.server.routers import (
     active_project,
+    agents,
     audit,
     context,
     feedback,
@@ -145,6 +146,11 @@ def create_app() -> FastAPI:
     app.include_router(pods.router, prefix="/gateway/api/v1", tags=["pods"])
     app.include_router(pods.router, prefix="/api", tags=["pods"])
     app.include_router(pods.router, prefix="/gateway/api", tags=["pods"])
+    app.include_router(agents.router, prefix="/api/v1/agents", tags=["agents"])
+    app.include_router(agents.router, prefix="/gateway/api/v1/agents", tags=["agents"])
+    app.include_router(agents.router, prefix="/api/agents", tags=["agents"])
+    app.include_router(agents.router, prefix="/gateway/api/agents", tags=["agents"])
+    app.include_router(agents.router, prefix="/agents", tags=["agents"])
     app.include_router(supervisor.router)
 
     return app

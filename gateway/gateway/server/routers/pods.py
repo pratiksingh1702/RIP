@@ -217,8 +217,8 @@ class AttachPodSourceRequest(BaseModel):
 
 class AddWorkerAgentRequest(BaseModel):
     subtask: str
-    llm_provider: str = "google"
-    llm_model: str = "gemini-2.5-flash"
+    assigned_pod_agent_id: str | None = None
+    parent_run_id: str | None = None
 
 
 @router.patch("/{pod_id}")
@@ -416,9 +416,14 @@ async def add_worker_run(pod_id: str, body: AddWorkerAgentRequest):
 
     async with async_session_factory() as session:
         pod_uuid = parse_uuid(pod_id)
+        assigned_id = parse_uuid(body.assigned_pod_agent_id) if body.assigned_pod_agent_id else None
+        parent_id = parse_uuid(body.parent_run_id) if body.parent_run_id else None
+        
         worker = WorkerRunModel(
             pod_id=pod_uuid,
             subtask=body.subtask,
+            assigned_pod_agent_id=assigned_id,
+            parent_run_id=parent_id,
             status="running",
             tool_calls_json=[],
         )
@@ -431,8 +436,8 @@ async def add_worker_run(pod_id: str, body: AddWorkerAgentRequest):
             "pod_id": pod_id,
             "subtask": worker.subtask,
             "status": worker.status,
-            "llm_provider": body.llm_provider,
-            "llm_model": body.llm_model,
+            "assigned_pod_agent_id": body.assigned_pod_agent_id,
+            "parent_run_id": body.parent_run_id,
         }
 
 
@@ -442,4 +447,102 @@ async def archive_pod(pod_id: str):
     engine = get_pod_engine()
     res = await engine.archive_pod(pod_id)
     return res
+
+
+class InstructWorkerRequest(BaseModel):
+    message: str
+
+@router.post("/{pod_id}/workers/{run_id}/instruct")
+async def instruct_worker_run(pod_id: str, run_id: str, body: InstructWorkerRequest):
+    """Inject a course-correction message into a running worker."""
+    from gateway.storage.models import WorkerRunModel
+    from gateway.utils import parse_uuid
+
+    async with async_session_factory() as session:
+        run_uuid = parse_uuid(run_id)
+        stmt = select(WorkerRunModel).where(WorkerRunModel.id == run_uuid)
+        res = await session.execute(stmt)
+        worker = res.scalar_one_or_none()
+        
+        if not worker:
+            raise HTTPException(status_code=404, detail="Worker run not found")
+            
+        interrupts = list(worker.interrupt_messages or [])
+        interrupts.append({"role": "user", "content": body.message})
+        worker.interrupt_messages = interrupts
+        
+        await session.commit()
+        return {"status": "instructed", "run_id": run_id}
+
+class AttachAgentRequest(BaseModel):
+    custom_agent_id: str
+    role: str
+
+@router.post("/{pod_id}/agents")
+async def attach_pod_agent(pod_id: str, body: AttachAgentRequest):
+    """Clone a custom agent and attach it to a pod."""
+    from gateway.storage.models import PodAgentModel, CustomAgentModel
+    from gateway.utils import parse_uuid
+
+    async with async_session_factory() as session:
+        pod_uuid = parse_uuid(pod_id)
+        agent_uuid = parse_uuid(body.custom_agent_id)
+        
+        stmt = select(CustomAgentModel).where(CustomAgentModel.id == agent_uuid)
+        res = await session.execute(stmt)
+        custom_agent = res.scalar_one_or_none()
+        
+        if not custom_agent:
+            raise HTTPException(status_code=404, detail="Custom agent not found")
+            
+        pod_agent = PodAgentModel(
+            pod_id=pod_uuid,
+            role=body.role,
+            name=custom_agent.name,
+            avatar_icon=custom_agent.avatar_icon,
+            llm_provider=custom_agent.llm_provider,
+            llm_model=custom_agent.llm_model,
+            attached_tools=custom_agent.attached_tools,
+            system_prompt=custom_agent.system_prompt,
+        )
+        session.add(pod_agent)
+        await session.commit()
+        await session.refresh(pod_agent)
+        
+        return {
+            "id": str(pod_agent.id),
+            "pod_id": pod_id,
+            "role": pod_agent.role,
+            "name": pod_agent.name,
+            "avatar_icon": pod_agent.avatar_icon,
+        }
+
+@router.get("/{pod_id}/agents")
+async def list_pod_agents(pod_id: str):
+    """List all agents attached to a pod."""
+    from gateway.storage.models import PodAgentModel
+    from gateway.utils import parse_uuid
+
+    async with async_session_factory() as session:
+        pod_uuid = parse_uuid(pod_id)
+        stmt = select(PodAgentModel).where(PodAgentModel.pod_id == pod_uuid)
+        res = await session.execute(stmt)
+        agents = res.scalars().all()
+        
+        return {
+            "agents": [
+                {
+                    "id": str(a.id),
+                    "pod_id": pod_id,
+                    "role": a.role,
+                    "name": a.name,
+                    "avatar_icon": a.avatar_icon,
+                    "llm_provider": a.llm_provider,
+                    "llm_model": a.llm_model,
+                    "attached_tools": a.attached_tools,
+                    "system_prompt": a.system_prompt,
+                }
+                for a in agents
+            ]
+        }
 

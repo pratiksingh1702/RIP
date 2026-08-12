@@ -42,6 +42,7 @@ from server.runtime import ServerRuntime
 from gateway.server.routers import (
     sandbox as gateway_sandbox,
     agent as gateway_agent,
+    agents as gateway_custom_agents,
     active_project as gateway_active_project,
     audit as gateway_audit,
     context as gateway_context,
@@ -216,6 +217,30 @@ def create_app() -> FastAPI:
         gateway_pods.router,
         prefix="/api",
         tags=["gateway-pods"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_custom_agents.router,
+        prefix="/gateway/api/v1",
+        tags=["gateway-custom-agents"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_custom_agents.router,
+        prefix="/gateway/api",
+        tags=["gateway-custom-agents"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_custom_agents.router,
+        prefix="/api/v1",
+        tags=["gateway-custom-agents"],
+        dependencies=[Depends(verify_api_key)],
+    )
+    app.include_router(
+        gateway_custom_agents.router,
+        prefix="/api",
+        tags=["gateway-custom-agents"],
         dependencies=[Depends(verify_api_key)],
     )
     app.include_router(file_tree_router, dependencies=[Depends(verify_api_key)])

@@ -7,6 +7,9 @@ import '../../core/api/rip_client.dart';
 import '../providers/connection_provider.dart';
 import '../providers/gateway_provider.dart';
 import '../providers/pod_provider.dart';
+import '../providers/agent_provider.dart';
+import '../widgets/agent_assignment_sheet.dart';
+import '../widgets/dispatch_task_sheet.dart';
 
 
 class PodDetailScreen extends ConsumerStatefulWidget {
@@ -110,66 +113,7 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
     }
   }
 
-  void _openDispatchWorkerDialog() {
-    final subtaskCtrl = TextEditingController();
 
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF13141C) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
-            children: [
-              Icon(Icons.bolt_rounded, color: Color(0xFF6366F1)),
-              SizedBox(width: 8),
-              Text('Dispatch Worker Agent', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ephemeral Workers execute isolated code subtasks and present hunks for review.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: subtaskCtrl,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Subtask description (e.g. Write unit test for authentication router)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final subtask = subtaskCtrl.text.trim();
-                if (subtask.isEmpty) return;
-                Navigator.pop(ctx);
-                await _sendMessage(overrideText: '/worker $subtask');
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6366F1),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('Dispatch Worker', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   void _openPodSettingsSheet(
     Map<String, dynamic> podData,
@@ -464,6 +408,7 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
     final podAsync = ref.watch(podDetailsProvider(widget.podId));
     final threadAsync = ref.watch(podThreadProvider(widget.podId));
     final workersAsync = ref.watch(podWorkersProvider(widget.podId));
+    final agentsAsync = ref.watch(podAgentsProvider(widget.podId));
     final llmPool = ref.watch(llmPoolModelsProvider);
 
     final customConfigsAsync = ref.watch(gatewayLlmConfigsProvider);
@@ -506,17 +451,17 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
                             left: 16,
                             right: 16,
                           ),
-                          itemCount: messages.length + (workersList.isNotEmpty ? 2 : 1),
+                          itemCount: messages.length + 2,
                           itemBuilder: (context, idx) {
                             if (idx == 0) {
                               return _buildCalmContextBanner(theme, isDark, podData);
                             }
 
-                            if (workersList.isNotEmpty && idx == 1) {
-                              return _buildWorkerFleetStrip(theme, isDark, workersList);
+                            if (idx == 1) {
+                              return _buildOrchestrationLayer(theme, isDark, workersList, agentsAsync.value ?? []);
                             }
 
-                            final msgIdx = idx - (workersList.isNotEmpty ? 2 : 1);
+                            final msgIdx = idx - 2;
                             final msg = messages[msgIdx] as Map<String, dynamic>;
                             final role = (msg['role'] ?? 'user').toString();
                             final content = (msg['content'] ?? '').toString();
@@ -587,89 +532,184 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
   }
 
 
-  Widget _buildWorkerFleetStrip(ThemeData theme, bool isDark, List<dynamic> workers) {
+  Widget _buildOrchestrationLayer(ThemeData theme, bool isDark, List<dynamic> workers, List<dynamic> agents) {
+    if (workers.isEmpty && agents.isEmpty) {
+      return Center(
+        child: TextButton.icon(
+          onPressed: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (ctx) => AgentAssignmentSheet(podId: widget.podId),
+            );
+          },
+          icon: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF6366F1)),
+          label: const Text('Assign Custom Agents to Pod', style: TextStyle(color: Color(0xFF6366F1), fontWeight: FontWeight.bold)),
+        ),
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF131422) : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF6366F1).withOpacity(0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6366F1).withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF818CF8)),
-              const SizedBox(width: 6),
-              Text(
-                'EPHEMERAL WORKERS FLEET (${workers.length})',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.8, color: Color(0xFF818CF8)),
-              ),
-              const Spacer(),
-              InkWell(
-                onTap: _openDispatchWorkerDialog,
-                child: const Row(
-                  children: [
-                    Icon(Icons.add_rounded, size: 14, color: Color(0xFF6366F1)),
-                    SizedBox(width: 2),
-                    Text('Dispatch', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6366F1))),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Column(
-            children: workers.map((w) {
-              final wMap = w as Map<String, dynamic>;
-              final subtask = wMap['subtask'] as String? ?? 'Subtask';
-              final status = wMap['status'] as String? ?? 'running';
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 4),
+              Expanded(
                 child: Row(
                   children: [
-                    Icon(
-                      status == 'completed' ? Icons.check_circle_rounded : Icons.sync_rounded,
-                      size: 12,
-                      color: status == 'completed' ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-                    ),
-                    const SizedBox(width: 6),
+                    const Icon(Icons.device_hub_rounded, size: 18, color: Color(0xFF818CF8)),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        subtask,
-                        style: TextStyle(fontSize: 11.5, color: isDark ? Colors.white70 : Colors.black87),
-                        maxLines: 1,
+                      child: const Text(
+                        'MULTI-AGENT ORCHESTRATION',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0, color: Color(0xFF818CF8)),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: (status == 'completed' ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        status.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                          color: status == 'completed' ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                  ],
+                ),
+              ),
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: const Icon(Icons.person_add_rounded, size: 18, color: Color(0xFF6366F1)),
+                tooltip: 'Assign Agent',
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (ctx) => AgentAssignmentSheet(podId: widget.podId),
+                  );
+                },
+              ),
+            ],
+          ),
+          if (agents.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: agents.length,
+                separatorBuilder: (ctx, i) => const SizedBox(width: 8),
+                itemBuilder: (ctx, i) {
+                  final a = agents[i] as Map<String, dynamic>;
+                  final role = a['role'] ?? 'worker';
+                  final name = a['name'] ?? 'Agent';
+                  final isLead = role == 'lead';
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isLead ? const Color(0xFF6366F1).withOpacity(0.1) : (isDark ? const Color(0xFF232533) : Colors.grey[100]),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: isLead ? const Color(0xFF6366F1) : Colors.transparent),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isLead ? Icons.star_rounded : Icons.smart_toy_rounded,
+                          size: 14,
+                          color: isLead ? const Color(0xFF6366F1) : Colors.grey,
                         ),
+                        const SizedBox(width: 6),
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isLead ? FontWeight.bold : FontWeight.w500,
+                            color: isLead ? const Color(0xFF6366F1) : (isDark ? Colors.white : Colors.black),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          if (workers.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const Divider(),
+            const SizedBox(height: 8),
+            const Text(
+              'Active Node Tree',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            ...workers.map((w) {
+              final wMap = w as Map<String, dynamic>;
+              final subtask = wMap['subtask'] as String? ?? 'Subtask';
+              final status = wMap['status'] as String? ?? 'running';
+              final isCompleted = status == 'completed';
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1A1C28) : Colors.grey[50],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: isCompleted ? const Color(0xFF10B981).withOpacity(0.3) : const Color(0xFFF59E0B).withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: (isCompleted ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isCompleted ? Icons.check_circle_rounded : Icons.sync_rounded,
+                        size: 16,
+                        color: isCompleted ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            subtask,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isCompleted ? 'Finished execution' : 'Processing tools and reading codebase...',
+                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               );
-            }).toList(),
-          ),
+            }),
+          ],
         ],
       ),
     );
   }
-
   Widget _buildAutocompleteOverlay(bool isDark) {
     final isSlash = _currentQuery.startsWith('/');
     final filter = _currentQuery.substring(1).toLowerCase();
@@ -688,6 +728,19 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
             {"cmd": "@worker", "desc": "Mention Worker Fleet"},
             {"cmd": "@file", "desc": "Pin codebase file"},
           ];
+
+    if (!isSlash) {
+      final customAgentsAsync = ref.watch(customAgentsListProvider);
+      final customAgents = customAgentsAsync.value ?? [];
+      for (final ca in customAgents) {
+        final name = (ca['name'] ?? 'Agent').toString();
+        final model = (ca['llm_model'] ?? '').toString();
+        items.add({
+          "cmd": "@$name",
+          "desc": "Custom Agent Persona ($model)",
+        });
+      }
+    }
 
     final filtered = items.where((i) => i['cmd']!.toLowerCase().contains(filter) || i['desc']!.toLowerCase().contains(filter)).toList();
 
@@ -720,7 +773,12 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
               _chatController.text = '${item['cmd']!} ';
               _chatController.selection = TextSelection.collapsed(offset: _chatController.text.length);
               if (item['cmd'] == '/worker' || item['cmd'] == '/dispatch') {
-                _openDispatchWorkerDialog();
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (ctx) => DispatchTaskSheet(podId: widget.podId),
+                );
               }
             },
           );
@@ -767,15 +825,19 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
                 ),
               ),
               const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  branch,
-                  style: const TextStyle(fontSize: 10, fontFamily: 'monospace', color: Color(0xFF10B981), fontWeight: FontWeight.bold),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981).withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    branch,
+                    style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF10B981), fontFamily: 'monospace'),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
                 ),
               ),
             ],
@@ -895,11 +957,18 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.bolt_rounded, color: Color(0xFF818CF8), size: 20),
-                      tooltip: 'Dispatch Worker Task',
-                      onPressed: _openDispatchWorkerDialog,
-                    ),
+                      IconButton(
+                        icon: const Icon(Icons.bolt_rounded, color: Color(0xFF818CF8), size: 20),
+                        tooltip: 'Dispatch Worker Task',
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (ctx) => DispatchTaskSheet(podId: widget.podId),
+                          );
+                        },
+                      ),
                     Expanded(
                       child: TextField(
                         controller: _chatController,
@@ -1037,9 +1106,13 @@ class _CalmPodHeader extends StatelessWidget {
                       children: [
                         Icon(Icons.account_tree_outlined, size: 12, color: theme.hintColor),
                         const SizedBox(width: 4),
-                        Text(
-                          branch,
-                          style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: theme.hintColor),
+                        Expanded(
+                          child: Text(
+                            branch,
+                            style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: theme.hintColor),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Text(
