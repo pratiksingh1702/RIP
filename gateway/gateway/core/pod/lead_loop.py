@@ -149,7 +149,18 @@ class PodLeadLoop:
                     await session.commit()
                     worker_result = {"run_id": str(worker.id), "status": "running", "subtask": subtask}
                     
-                    # (In a full implementation, we'd fire an async Celery/Kafka task here to run `worker_runner.execute_subtask` in the background)
+                    # Launch parallel background worker execution task asynchronously
+                    import asyncio
+                    asyncio.create_task(
+                        self.worker_runner.execute_subtask(
+                            pod_id=pod_id_str,
+                            subtask=subtask,
+                            branch_name=pod.branch_name,
+                            context_files=scope_files,
+                            llm_config=llm_config,
+                            project_root=project_root,
+                        )
+                    )
                     
             elif tc["function"]["name"] == "instruct_worker":
                 args = json.loads(tc["function"]["arguments"])

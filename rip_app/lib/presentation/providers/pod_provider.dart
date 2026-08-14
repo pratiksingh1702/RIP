@@ -24,6 +24,12 @@ final podThreadProvider = FutureProvider.autoDispose.family<List<dynamic>, Strin
   return await client.getPodThread(podId);
 });
 
+/// Pod LLM and Agent configuration settings
+final podConfigProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, podId) async {
+  final client = ref.watch(ripClientProvider);
+  return await client.getPodConfig(podId);
+});
+
 /// Cross-pod approval inbox for pending hunk diff reviews
 final podApprovalsInboxProvider = FutureProvider<List<dynamic>>((ref) async {
   final client = ref.watch(ripClientProvider);

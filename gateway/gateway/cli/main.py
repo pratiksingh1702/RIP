@@ -350,6 +350,7 @@ def mcp_test():
     """Run an end-to-end MCP tool call test directly in the terminal with full debug logs."""
     import asyncio
     from gateway.mcp.handlers import handle_record_action, handle_get_context
+    from gateway.mcp.middleware import with_logging
 
     async def _test():
         print("\n================================================================================")
@@ -357,11 +358,11 @@ def mcp_test():
         print("================================================================ algorithm\n")
         
         print(">>> 1. Testing record_action handler...")
-        res1 = await handle_record_action({"category": "execution", "summary": "Terminal CLI debug test"})
+        res1 = await with_logging("record_action", {"category": "execution", "summary": "Terminal CLI debug test", "workspace_id": "default"}, handle_record_action)
         print(f"\n<<< Response: {res1}\n")
 
         print(">>> 2. Testing get_context handler...")
-        res2 = await handle_get_context({"task": "Terminal CLI debug test", "mode": "fast"})
+        res2 = await with_logging("get_context", {"task": "Terminal CLI debug test", "mode": "fast"}, handle_get_context)
         print(f"\n<<< Response:\n{res2}\n")
 
     asyncio.run(_test())

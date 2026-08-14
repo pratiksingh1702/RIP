@@ -613,6 +613,7 @@ class PodAgentModel(Base):
     llm_model: Mapped[str | None] = mapped_column(String(100))
     attached_tools: Mapped[list[str]] = mapped_column(PortableArray(Text), default=list)
     system_prompt: Mapped[str | None] = mapped_column(Text)
+    ui_position: Mapped[dict | None] = mapped_column(JSON, default=None)
 
 
 class PodThreadMessageModel(Base):
@@ -641,6 +642,7 @@ class WorkerRunModel(Base):
     subtask: Mapped[str] = mapped_column(Text, nullable=False)
     interrupt_messages: Mapped[list[dict]] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String(20), default="running")  # running, completed, failed, stuck
+    ui_position: Mapped[dict | None] = mapped_column(JSON, default=None)
     tool_calls_json: Mapped[list[dict]] = mapped_column(JSON, default=list)
     diff_produced: Mapped[str | None] = mapped_column(Text)
     supervisor_verdict: Mapped[str | None] = mapped_column(String(30))  # approved, changes_requested, flagged

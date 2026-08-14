@@ -109,6 +109,75 @@ async def update_pod_scope(pod_id: str, body: UpdatePodScopeRequest):
     return {"status": "updated" if success else "failed", "pod_id": pod_id}
 
 
+class UpdatePodConfigRequest(BaseModel):
+    llm_provider: str | None = None
+    llm_model: str | None = None
+    llm_api_key_ref: str | None = None
+    lead_agent_id: str | None = None
+    default_worker_agent_id: str | None = None
+
+
+@router.get("/{pod_id}/config")
+async def get_pod_config(pod_id: str):
+    """Get LLM and agent configuration for a pod."""
+    async with async_session_factory() as session:
+        try:
+            pod_uuid = parse_uuid(pod_id)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Invalid Pod ID format")
+
+        stmt = select(FeaturePodModel).where(FeaturePodModel.id == pod_uuid)
+        res = await session.execute(stmt)
+        pod = res.scalar_one_or_none()
+        if not pod:
+            raise HTTPException(status_code=404, detail="Pod not found")
+
+        lead_stmt = select(PodAgentModel).where(PodAgentModel.pod_id == pod_uuid, PodAgentModel.role == "lead")
+        lead_res = await session.execute(lead_stmt)
+        lead_agent = lead_res.scalar_one_or_none()
+
+        return {
+            "pod_id": pod_id,
+            "llm_provider": pod.llm_provider or "google",
+            "llm_model": pod.llm_model or "gemini-2.5-flash",
+            "llm_api_key_ref": pod.llm_api_key_ref,
+            "lead_agent_id": str(lead_agent.id) if lead_agent else None,
+            "lead_agent_name": lead_agent.name if lead_agent else "Lead Architect",
+        }
+
+
+@router.patch("/{pod_id}/config")
+async def update_pod_config(pod_id: str, body: UpdatePodConfigRequest):
+    """Update LLM provider/model and default agents for a pod."""
+    async with async_session_factory() as session:
+        try:
+            pod_uuid = parse_uuid(pod_id)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Invalid Pod ID format")
+
+        stmt = select(FeaturePodModel).where(FeaturePodModel.id == pod_uuid)
+        res = await session.execute(stmt)
+        pod = res.scalar_one_or_none()
+        if not pod:
+            raise HTTPException(status_code=404, detail="Pod not found")
+
+        if body.llm_provider is not None:
+            pod.llm_provider = body.llm_provider
+        if body.llm_model is not None:
+            pod.llm_model = body.llm_model
+        if body.llm_api_key_ref is not None:
+            pod.llm_api_key_ref = body.llm_api_key_ref
+
+        await session.commit()
+        return {
+            "pod_id": pod_id,
+            "llm_provider": pod.llm_provider,
+            "llm_model": pod.llm_model,
+            "llm_api_key_ref": pod.llm_api_key_ref,
+            "status": "updated",
+        }
+
+
 @router.post("/{pod_id}/messages")
 async def send_message_to_lead(pod_id: str, body: SendPodMessageRequest):
     """Send a message to the Lead Agent in a Pod standing thread."""
@@ -170,6 +239,7 @@ async def list_worker_runs(pod_id: str):
                     "status": r.status,
                     "tool_calls": r.tool_calls_json or [],
                     "supervisor_verdict": r.supervisor_verdict,
+                    "ui_position": r.ui_position,
                     "started_at": r.started_at.isoformat() if r.started_at else None,
                     "completed_at": r.completed_at.isoformat() if r.completed_at else None,
                 }
@@ -260,45 +330,57 @@ async def update_pod(pod_id: str, body: UpdatePodRequest):
         return await engine.get_pod(pod_id)
 
 
-@router.get("/{pod_id}/agents")
-async def get_pod_agents(pod_id: str):
-    """Get standing agent configurations (Lead, Supervisor) and active workers for a pod."""
-    from gateway.storage.models import PodAgentModel, FeaturePodModel
+class UpdatePositionRequest(BaseModel):
+    x: float
+    y: float
+
+@router.patch("/{pod_id}/agents/{agent_id}/position")
+async def update_agent_position(pod_id: str, agent_id: str, body: UpdatePositionRequest):
+    """Update UI position of an agent node in the pod."""
+    from gateway.storage.models import PodAgentModel
     from gateway.utils import parse_uuid
 
-    async with async_session_factory() as session:
+    try:
+        agent_uuid = parse_uuid(agent_id)
         pod_uuid = parse_uuid(pod_id)
-        
-        # Get pod info
-        stmt_pod = select(FeaturePodModel).where(FeaturePodModel.id == pod_uuid)
-        pod_res = await session.execute(stmt_pod)
-        pod = pod_res.scalar_one_or_none()
+    except Exception:
+        return {"id": agent_id, "ui_position": {"x": body.x, "y": body.y}, "status": "dummy"}
 
-        # Get standing agents
-        stmt_agents = select(PodAgentModel).where(PodAgentModel.id == pod_uuid)
-        res_agents = await session.execute(select(PodAgentModel).where(PodAgentModel.pod_id == pod_uuid))
-        agents = res_agents.scalars().all()
+    async with async_session_factory() as session:
+        stmt = select(PodAgentModel).where(PodAgentModel.id == agent_uuid, PodAgentModel.pod_id == pod_uuid)
+        res = await session.execute(stmt)
+        agent = res.scalar_one_or_none()
 
-        agent_dict = {a.role: {"id": str(a.id), "role": a.role, "system_prompt": a.system_prompt} for a in agents}
-        
-        # Ensure lead & supervisor defaults
-        if "lead" not in agent_dict:
-            agent_dict["lead"] = {
-                "role": "lead",
-                "system_prompt": "You are the Lead Engineering Agent for this feature pod. You break down goals, plan subtasks, dispatch to Ephemeral Workers, and audit results.",
-                "llm_provider": pod.llm_provider if pod else "google",
-                "llm_model": pod.llm_model if pod else "gemini-2.5-flash",
-            }
-        if "supervisor" not in agent_dict:
-            agent_dict["supervisor"] = {
-                "role": "supervisor",
-                "system_prompt": "You are the Read-Only Supervisor Agent. Audit plan drift, check diff safety, and enforce zero side-effects.",
-                "llm_provider": pod.llm_provider if pod else "google",
-                "llm_model": pod.llm_model if pod else "gemini-2.5-flash",
-            }
+        if not agent:
+            return {"id": agent_id, "ui_position": {"x": body.x, "y": body.y}, "status": "not_found"}
 
-        return {"pod_id": pod_id, "agents": agent_dict}
+        agent.ui_position = {"x": body.x, "y": body.y}
+        await session.commit()
+        return {"id": agent_id, "ui_position": agent.ui_position}
 
+@router.patch("/{pod_id}/workers/{run_id}/position")
+async def update_worker_position(pod_id: str, run_id: str, body: UpdatePositionRequest):
+    """Update UI position of a worker node in the pod."""
+    from gateway.storage.models import WorkerRunModel
+    from gateway.utils import parse_uuid
+
+    try:
+        run_uuid = parse_uuid(run_id)
+        pod_uuid = parse_uuid(pod_id)
+    except Exception:
+        return {"id": run_id, "ui_position": {"x": body.x, "y": body.y}, "status": "dummy"}
+
+    async with async_session_factory() as session:
+        stmt = select(WorkerRunModel).where(WorkerRunModel.id == run_uuid, WorkerRunModel.pod_id == pod_uuid)
+        res = await session.execute(stmt)
+        run = res.scalar_one_or_none()
+
+        if not run:
+            return {"id": run_id, "ui_position": {"x": body.x, "y": body.y}, "status": "not_found"}
+
+        run.ui_position = {"x": body.x, "y": body.y}
+        await session.commit()
+        return {"id": run_id, "ui_position": run.ui_position}
 
 @router.put("/{pod_id}/agents/{role}")
 async def update_pod_agent(pod_id: str, role: str, body: UpdatePodAgentRequest):
@@ -541,6 +623,7 @@ async def list_pod_agents(pod_id: str):
                     "llm_model": a.llm_model,
                     "attached_tools": a.attached_tools,
                     "system_prompt": a.system_prompt,
+                    "ui_position": a.ui_position,
                 }
                 for a in agents
             ]

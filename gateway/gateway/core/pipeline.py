@@ -1,6 +1,7 @@
 """End-to-end pipeline orchestrator (Phase 10)."""
 
 import re
+import time
 from typing import Any
 from uuid import uuid4
 import structlog
@@ -371,12 +372,16 @@ class GatewayPipeline:
         """Unified V7 execution path based on Planner execution graph."""
         effort_val = getattr(decision, 'effort', 'auto')
         logger.info(f"=== [V7 PATH START] === effort={effort_val}, path={decision.path}, route_source={getattr(decision, 'route_source', 'unknown')}")
+        
+        t0 = time.perf_counter()
         classification = await self.classifier.classify_async(task)
+        t_classify = time.perf_counter()
         logger.info(
             "=== [CLASSIFIER RESULT] ===",
             intent=classification.intent.value,
             domain=classification.domain,
             confidence=classification.confidence,
+            duration_ms=round((t_classify - t0) * 1000, 2)
         )
         
         session = await self.session_store.create_session(
@@ -400,13 +405,16 @@ class GatewayPipeline:
         plan = self.planner.plan_execution_graph(
             decision, task, max_tokens, project_id=project_id
         )
+        t_plan = time.perf_counter()
         logger.info(
             "=== [PLANNER GRAPH CREATED] ===",
             steps_count=len(plan.steps),
             token_allocation=plan.token_allocation,
+            duration_ms=round((t_plan - t_classify) * 1000, 2)
         )
         
         execution_result = await self.executor.execute(plan, event_sink=emit)
+        t_execute = time.perf_counter()
         successful = [r for r in execution_result.source_responses if r.success]
         logger.info(
             "=== [EXECUTOR COMPLETED] ===",
@@ -414,6 +422,7 @@ class GatewayPipeline:
             success_count=execution_result.success_count,
             failure_count=execution_result.failure_count,
             total_latency_ms=execution_result.total_latency_ms,
+            duration_ms=round((t_execute - t_plan) * 1000, 2)
         )
 
         # Security Gap #2: Wrap and scan tool output
@@ -432,11 +441,13 @@ class GatewayPipeline:
             
         tagged_raw = tagger.tag_all(raw_items)
         clean_items, flagged_items = scanner.scan_all(tagged_raw)
+        t_sec = time.perf_counter()
         logger.info(
             "=== [SECURITY SCANNER] ===",
             scanned_count=len(tagged_raw),
             clean_count=len(clean_items),
             flagged_count=len(flagged_items),
+            duration_ms=round((t_sec - t_execute) * 1000, 2)
         )
 
         for i, item in enumerate(clean_items):
@@ -447,20 +458,26 @@ class GatewayPipeline:
         await self.session_store.update_files_accessed(session.id, files_accessed)
 
         conflicts = await self.conflict_detector.detect(session.id, files_accessed)
+        t_conflict = time.perf_counter()
 
         ranked = await self.ranker.rank_and_compress(
             execution_result.source_responses, classification, task, max_tokens
         )
+        t_rank = time.perf_counter()
         
         user_role = self._coerce_role(role)
         filtered = await self.permissions.filter_context(
             ranked.included, user_role, classification.domain, session_id=session_id
         )
+        t_perm = time.perf_counter()
         logger.info(
             "=== [RANKING & PERMISSIONS] ===",
             ranked_count=len(ranked.included),
             filtered_count=len(filtered),
             tokens_used=ranked.tokens_used,
+            conflict_duration_ms=round((t_conflict - t_sec) * 1000, 2),
+            ranking_duration_ms=round((t_rank - t_conflict) * 1000, 2),
+            permissions_duration_ms=round((t_perm - t_rank) * 1000, 2)
         )
 
         context_items = [
@@ -499,7 +516,14 @@ class GatewayPipeline:
             return pkg
         
         logger.info("=== [SYNTHESIS INVOKED] === Running synthesis LLM to structure response.")
-        return await self._ensure_human_readable(pkg)
+        res = await self._ensure_human_readable(pkg)
+        t_synth = time.perf_counter()
+        logger.info(
+            "=== [SYNTHESIS COMPLETED] ===",
+            duration_ms=round((t_synth - t_perm) * 1000, 2),
+            total_v7_duration_ms=round((t_synth - t0) * 1000, 2)
+        )
+        return res
 
     def _coerce_role(self, role: str) -> UserRole:
         """Use configured default role if the caller sends an unknown value."""

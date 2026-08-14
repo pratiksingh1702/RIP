@@ -586,21 +586,23 @@ class _PodsScreenState extends ConsumerState<PodsScreen> {
           ),
 
           // 5. SEPARATED FLOATING GLASSMORPHIC TOP HEADER BAR
-          _PodsGlassHeader(
-            progress: _headerT,
-            isDark: isDark,
-            activeCount: podsList.length,
-            inboxCount: inboxList.length,
-            onDrawerTap: () {
-              HapticFeedback.selectionClick();
-              Scaffold.of(context).openDrawer();
-            },
-            onCreateTap: () => _showCreatePodDialog(context),
-            onRefreshTap: () {
-              HapticFeedback.selectionClick();
-              ref.invalidate(podsListProvider);
-              ref.invalidate(podApprovalsInboxProvider);
-            },
+          Builder(
+            builder: (headerCtx) => _PodsGlassHeader(
+              progress: _headerT,
+              isDark: isDark,
+              activeCount: podsList.length,
+              inboxCount: inboxList.length,
+              onDrawerTap: () {
+                HapticFeedback.selectionClick();
+                Scaffold.of(headerCtx).openDrawer();
+              },
+              onCreateTap: () => _showCreatePodDialog(context),
+              onRefreshTap: () {
+                HapticFeedback.selectionClick();
+                ref.invalidate(podsListProvider);
+                ref.invalidate(podApprovalsInboxProvider);
+              },
+            ),
           ),
         ],
       ),

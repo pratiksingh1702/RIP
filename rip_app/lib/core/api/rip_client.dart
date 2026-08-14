@@ -1750,6 +1750,43 @@ class RipClient {
     return response.data as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> getPodConfig(String podId, {CancelToken? cancelToken}) async {
+    try {
+      final response = await _getPodRouteFallback('/gateway/api/v1/pods/$podId/config', cancelToken: cancelToken);
+      return response.data as Map<String, dynamic>;
+    } catch (e) {
+      RipLogger.error('getPodConfig failed', tag: 'RipClient_Pods', error: e);
+      return {
+        'pod_id': podId,
+        'llm_provider': 'google',
+        'llm_model': 'gemini-2.5-flash',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> updatePodConfig(
+    String podId, {
+    String? llmProvider,
+    String? llmModel,
+    String? llmApiKeyRef,
+    String? leadAgentId,
+    String? defaultWorkerAgentId,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _patchPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/config',
+      data: {
+        if (llmProvider != null) 'llm_provider': llmProvider,
+        if (llmModel != null) 'llm_model': llmModel,
+        if (llmApiKeyRef != null) 'llm_api_key_ref': llmApiKeyRef,
+        if (leadAgentId != null) 'lead_agent_id': leadAgentId,
+        if (defaultWorkerAgentId != null) 'default_worker_agent_id': defaultWorkerAgentId,
+      },
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> updatePodAgent(
     String podId,
     String role, {
@@ -1843,6 +1880,24 @@ class RipClient {
     final response = await _postPodRouteFallback(
       '/gateway/api/v1/pods/$podId/workers/$runId/instruct',
       data: {'message': message},
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateAgentPosition(String podId, String agentId, double x, double y, {CancelToken? cancelToken}) async {
+    final response = await _patchPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/agents/$agentId/position',
+      data: {'x': x, 'y': y},
+      cancelToken: cancelToken,
+    );
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateWorkerPosition(String podId, String runId, double x, double y, {CancelToken? cancelToken}) async {
+    final response = await _patchPodRouteFallback(
+      '/gateway/api/v1/pods/$podId/workers/$runId/position',
+      data: {'x': x, 'y': y},
       cancelToken: cancelToken,
     );
     return response.data as Map<String, dynamic>;
