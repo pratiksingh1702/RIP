@@ -35,21 +35,28 @@ class PodWorkerRunner:
         context_files: list[str],
         llm_config: LLMConfig,
         project_root: str | None = None,
+        existing_run_id: str | None = None,
     ) -> dict[str, Any]:
         """Execute worker subtask, generate diffs, and save hunk reviews."""
-        run_id = str(uuid4())
+        run_id = existing_run_id or str(uuid4())
         pod_id_str = str(pod_id)
 
-        # Log worker run initial state
+        # Log or update worker run initial state
         async with async_session_factory() as session:
-            worker_run = WorkerRunModel(
-                id=run_id,
-                pod_id=pod_id_str,
-                subtask=subtask,
-                status="running",
-                tool_calls_json=[],
-            )
-            session.add(worker_run)
+            stmt = select(WorkerRunModel).where(WorkerRunModel.id == run_id)
+            res = await session.execute(stmt)
+            worker_run = res.scalar_one_or_none()
+            if not worker_run:
+                worker_run = WorkerRunModel(
+                    id=run_id,
+                    pod_id=pod_id_str,
+                    subtask=subtask,
+                    status="running",
+                    tool_calls_json=[],
+                )
+                session.add(worker_run)
+            else:
+                worker_run.status = "running"
             await session.commit()
 
         logger.info("WORKER_RUNNER: Started worker run %s for pod %s subtask='%s'", run_id, pod_id_str, subtask[:50])

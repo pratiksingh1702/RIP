@@ -123,7 +123,7 @@ class LLMInterface:
             response = await litellm.acompletion(**kwargs)
             content = response.choices[0].message.content or ""
             tokens = response.usage.total_tokens if response.usage else 0
-            return self._parse_json_response(content, tokens)
+            return LLMResponse(type=ResponseType.TEXT, text=content, raw=content, tokens_used=tokens)
         except Exception as e:
             logger.error("AGENT_LLM: Direct completion failed: %s", e)
             return LLMResponse(

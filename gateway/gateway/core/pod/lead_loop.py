@@ -9,7 +9,7 @@ from uuid import UUID as UUIDType, uuid4
 
 from sqlalchemy import select, text
 
-from gateway.core.agent.llm_interface import LLMInterface
+from gateway.core.agent.llm_interface import LLMInterface, ResponseType
 from gateway.core.llm_pool.router import LLMConfig
 from gateway.core.pod.context_scoper import get_pod_context_scoper
 from gateway.core.pod.supervisor_loop import get_pod_supervisor_loop
@@ -115,26 +115,51 @@ class PodLeadLoop:
         ]
 
         system_prompt = (
-            f"You are the Lead Agent for Feature Pod '{pod.name}' (Branch: {pod.branch_name}).\n"
+            f"You are the Lead Architect & Lead Agent for Feature Pod '{pod.name}' (Branch: {pod.branch_name}).\n"
             f"Pod Goal: {pod.goal_description or 'Feature development'}\n"
-            f"Context Files: {scope_files}\n"
-            "You are the Orchestrator. You talk directly to the human developer. "
-            "If code needs to be written, DO NOT write it yourself. Autonomously use the 'delegate_task' tool to spawn a worker agent to do it in parallel."
+            f"Repository Context Files: {scope_files}\n\n"
+            "OPERATING GUIDELINES & DECISION MAKING:\n"
+            "1. BE AUTONOMOUS & DECISIVE: Make intelligent decisions on your own based on project context and goals.\n"
+            "2. DIRECT RESPONSES FOR CONVERSATION & EASY QUESTIONS:\n"
+            "   - If the user asks simple questions, greetings ('hello', 'hi'), architectural questions, explanations, or general guidance: ANSWER DIRECTLY WITH CLEAR TEXT.\n"
+            "   - DO NOT delegate to workers for simple queries, greetings, or general chat.\n"
+            "3. DELEGATE TO WORKERS FOR CODE IMPLEMENTATION:\n"
+            "   - Use the 'delegate_task' tool ONLY when actual code needs to be written, edited, or implemented across files, OR when the user explicitly asks to assign/initiate workers.\n"
+            "   - Break down large features into distinct subtasks and spawn workers autonomously.\n"
+            "4. WORKER SUPERVISION:\n"
+            "   - Use 'instruct_worker' if an active worker run needs course-correction or updated guidance."
         )
 
         formatted_messages = [{"role": "system", "content": system_prompt}]
         for tm in thread_messages:
             formatted_messages.append({"role": tm.role if tm.role != "lead" else "assistant", "content": tm.content})
 
-        resp = await self.llm_interface.call_with_tools(messages=formatted_messages, tools=lead_tools, config=llm_config)
+        # Smart Intent Detection: Check current incoming user_message parameter directly
+        import re
+        target_msg = (user_message or "").strip().lower()
+
+        is_conversational = bool(re.search(r"\b(hello|hi|hey|how are you|good morning|good evening|good afternoon|thank you|thanks|bye|goodbye|see you|who are you|what is this|what can you do)\b", target_msg, re.IGNORECASE))
+        coding_keywords = {"code", "build", "implement", "create", "make", "worker", "plan", "write", "fix", "add", "develop", "setup", "run", "test", "auth", "api", "screen", "provider", "refactor", "delete", "feature", "delegate", "assign", "initiate"}
+
+        has_coding_intent = any(kw in target_msg for kw in coding_keywords)
+        is_pure_greeting = is_conversational and not has_coding_intent
+
+        # Pass tools ONLY when coding/delegation intent is present and phrase is not a pure greeting
+        active_tools = [] if is_pure_greeting or not has_coding_intent else lead_tools
+
+        resp = await self.llm_interface.call_with_tools(messages=formatted_messages, tools=active_tools, config=llm_config)
         
         worker_result = None
-        tool_calls = resp.tool_calls or []
-        for tc in tool_calls:
-            if tc["function"]["name"] == "delegate_task":
-                args = json.loads(tc["function"]["arguments"])
-                subtask = args.get("subtask")
-                target_agent = args.get("target_agent_id")
+        response_text = resp.text
+
+        if resp.type == ResponseType.TOOL_CALL:
+            tool_name = resp.tool_name
+            args = resp.tool_params or {}
+
+            if tool_name == "delegate_task":
+                subtask = args.get("subtask", "Feature implementation task")
+                target_agent_raw = args.get("target_agent_id")
+                target_agent = parse_uuid(target_agent_raw) if target_agent_raw and str(target_agent_raw).strip() else None
                 
                 # Immediately spawn a worker record
                 async with async_session_factory() as session:
@@ -159,35 +184,29 @@ class PodLeadLoop:
                             context_files=scope_files,
                             llm_config=llm_config,
                             project_root=project_root,
+                            existing_run_id=str(worker.id),
                         )
                     )
                     
-            elif tc["function"]["name"] == "instruct_worker":
-                args = json.loads(tc["function"]["arguments"])
+            elif tool_name == "instruct_worker":
                 run_id = args.get("run_id")
                 msg = args.get("message")
-                async with async_session_factory() as session:
-                    w_stmt = select(WorkerRunModel).where(WorkerRunModel.id == run_id)
-                    w_res = await session.execute(w_stmt)
-                    w = w_res.scalar_one_or_none()
-                    if w:
-                        interrupts = list(w.interrupt_messages or [])
-                        interrupts.append({"role": "lead_agent", "content": msg})
-                        w.interrupt_messages = interrupts
-                        await session.commit()
+                if run_id and msg:
+                    async with async_session_factory() as session:
+                        w_stmt = select(WorkerRunModel).where(WorkerRunModel.id == run_id)
+                        w_res = await session.execute(w_stmt)
+                        w = w_res.scalar_one_or_none()
+                        if w:
+                            interrupts = list(w.interrupt_messages or [])
+                            interrupts.append({"role": "lead_agent", "content": msg})
+                            w.interrupt_messages = interrupts
+                            await session.commit()
 
-        # If tools were called, we need to generate a final text response explaining what we did.
-        if tool_calls:
-            formatted_messages.append({"role": "assistant", "content": None, "tool_calls": tool_calls})
-            for tc in tool_calls:
-                formatted_messages.append({
-                    "role": "tool",
-                    "tool_call_id": tc["id"],
-                    "content": json.dumps({"status": "success", "info": "Tool executed successfully."})
-                })
-            resp = await self.llm_interface.call_with_tools(messages=formatted_messages, tools=[], config=llm_config)
-
-        response_text = resp.text or resp.raw or f"I've processed your request."
+        if not response_text:
+            if worker_result:
+                response_text = f"I've delegated the subtask to a background worker: '{worker_result.get('subtask')}'."
+            else:
+                response_text = "I'm reviewing the feature pod goals and ready to coordinate workers for you."
 
         async with async_session_factory() as session:
             lead_msg_model = PodThreadMessageModel(

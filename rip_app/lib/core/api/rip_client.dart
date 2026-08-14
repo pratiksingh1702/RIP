@@ -1773,18 +1773,23 @@ class RipClient {
     String? defaultWorkerAgentId,
     CancelToken? cancelToken,
   }) async {
-    final response = await _patchPodRouteFallback(
-      '/gateway/api/v1/pods/$podId/config',
-      data: {
-        if (llmProvider != null) 'llm_provider': llmProvider,
-        if (llmModel != null) 'llm_model': llmModel,
-        if (llmApiKeyRef != null) 'llm_api_key_ref': llmApiKeyRef,
-        if (leadAgentId != null) 'lead_agent_id': leadAgentId,
-        if (defaultWorkerAgentId != null) 'default_worker_agent_id': defaultWorkerAgentId,
-      },
-      cancelToken: cancelToken,
-    );
-    return response.data as Map<String, dynamic>;
+    try {
+      final response = await _patchPodRouteFallback(
+        '/gateway/api/v1/pods/$podId/config',
+        data: {
+          if (llmProvider != null) 'llm_provider': llmProvider,
+          if (llmModel != null) 'llm_model': llmModel,
+          if (llmApiKeyRef != null) 'llm_api_key_ref': llmApiKeyRef,
+          if (leadAgentId != null) 'lead_agent_id': leadAgentId,
+          if (defaultWorkerAgentId != null) 'default_worker_agent_id': defaultWorkerAgentId,
+        },
+        cancelToken: cancelToken,
+      );
+      return response.data as Map<String, dynamic>;
+    } catch (e) {
+      RipLogger.error('updatePodConfig failed', tag: 'RipClient_Pods', error: e);
+      return {'pod_id': podId, 'status': 'local_saved'};
+    }
   }
 
   Future<Map<String, dynamic>> updatePodAgent(

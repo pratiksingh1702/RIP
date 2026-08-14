@@ -14,7 +14,7 @@ from server.config import get_settings
 console = Console()
 
 
-RELOAD_DIRS = ("server", "core", "cli", "mcp")
+RELOAD_DIRS = ("server", "core", "cli", "mcp", "gateway")
 
 
 def serve(
