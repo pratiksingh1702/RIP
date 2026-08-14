@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1059,15 +1060,23 @@ class _PodConfigSheetState extends ConsumerState<_PodConfigSheet> {
     final customAgentsAsync = ref.watch(customAgentsListProvider);
     final agentsList = customAgentsAsync.value ?? [];
 
+    final llmConfigsAsync = ref.watch(gatewayLlmConfigsProvider);
+    final dbLlmConfigs = llmConfigsAsync.value ?? [];
+
+    final isDark = widget.isDark;
+    final cardBg = isDark ? const Color(0xFF1A1A22) : const Color(0xFFF4F4F6);
+    final inputBg = isDark ? const Color(0xFF121218) : Colors.white;
+    final borderColor = isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06);
+
     return Container(
       decoration: BoxDecoration(
-        color: widget.isDark ? const Color(0xFF16161E) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: isDark ? const Color(0xFF14141A) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
-        top: 20,
+        top: 16,
         bottom: MediaQuery.paddingOf(context).bottom + 20,
       ),
       child: Column(
@@ -1076,149 +1085,305 @@ class _PodConfigSheetState extends ConsumerState<_PodConfigSheet> {
         children: [
           Center(
             child: Container(
-              width: 40,
+              width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: widget.isDark ? Colors.white24 : Colors.black12,
+                color: isDark ? Colors.white24 : Colors.black12,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 16),
+
+          // Header Row
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF6366F1).withOpacity(0.15),
+                  color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.tune_rounded, color: Color(0xFF6366F1), size: 20),
+                child: Icon(Icons.tune_rounded, color: isDark ? Colors.white : Colors.black87, size: 20),
               ),
               const SizedBox(width: 12),
-              Text(
-                'Pod LLM & Agent Setup',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: widget.isDark ? Colors.white : Colors.black87,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pod Setup & LLM Config',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                      ),
+                    ),
+                    Text(
+                      'Configure models and lead personas for this pod',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.white60 : Colors.black54,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              IconButton(
+                icon: Icon(Icons.key_rounded, size: 20, color: isDark ? Colors.white70 : Colors.black54),
+                tooltip: 'Manage LLM Keys',
+                onPressed: () => context.push('/llm-settings'),
               ),
             ],
           ),
           const SizedBox(height: 20),
 
-          // Provider Dropdown
-          Text(
-            'LLM PROVIDER',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.8,
-              color: widget.isDark ? Colors.white54 : Colors.black54,
-            ),
-          ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            value: _selectedProvider,
-            dropdownColor: widget.isDark ? const Color(0xFF1E1E28) : Colors.white,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: widget.isDark ? const Color(0xFF22222E) : const Color(0xFFF3F4F6),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'google', child: Text('Google Gemini')),
-              DropdownMenuItem(value: 'openai', child: Text('OpenAI GPT')),
-              DropdownMenuItem(value: 'anthropic', child: Text('Anthropic Claude')),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                setState(() {
-                  _selectedProvider = val;
-                  _selectedModel = _providerModels[val]?.first ?? 'gemini-2.5-flash';
-                });
-              }
-            },
-          ),
-          const SizedBox(height: 16),
-
-          // Model Dropdown
-          Text(
-            'MODEL SELECTION',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.8,
-              color: widget.isDark ? Colors.white54 : Colors.black54,
-            ),
-          ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            value: _selectedModel,
-            dropdownColor: widget.isDark ? const Color(0xFF1E1E28) : Colors.white,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: widget.isDark ? const Color(0xFF22222E) : const Color(0xFFF3F4F6),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            ),
-            items: (_providerModels[_selectedProvider] ?? ['gemini-2.5-flash'])
-                .map((m) => DropdownMenuItem(value: m, child: Text(m)))
-                .toList(),
-            onChanged: (val) {
-              if (val != null) setState(() => _selectedModel = val);
-            },
-          ),
-          const SizedBox(height: 16),
-
-          // Lead Agent Persona Selector from User Pool
-          Text(
-            'CUSTOM LEAD AGENT PERSONA',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.8,
-              color: widget.isDark ? Colors.white54 : Colors.black54,
-            ),
-          ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String?>(
-            value: _selectedLeadAgentId,
-            dropdownColor: widget.isDark ? const Color(0xFF1E1E28) : Colors.white,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: widget.isDark ? const Color(0xFF22222E) : const Color(0xFFF3F4F6),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            ),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Default Lead Architect')),
-              ...agentsList.map((a) => DropdownMenuItem<String?>(
-                    value: a['id']?.toString(),
-                    child: Text('${a['name']} (${a['role']})'),
-                  )),
-            ],
-            onChanged: (val) => setState(() => _selectedLeadAgentId = val),
-          ),
-          const SizedBox(height: 24),
-
-          // Save Button
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6366F1),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          // Section Card 1: Registered DB Configs
+          if (dbLlmConfigs.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderColor),
               ),
-              onPressed: _isSaving ? null : _saveConfig,
-              child: _isSaving
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Save Pod Configuration', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'REGISTERED LLM POOL',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    value: dbLlmConfigs.any((c) => c['provider'] == _selectedProvider && c['model'] == _selectedModel)
+                        ? dbLlmConfigs.firstWhere((c) => c['provider'] == _selectedProvider && c['model'] == _selectedModel)['id']?.toString()
+                        : (dbLlmConfigs.first['id']?.toString() ?? ''),
+                    dropdownColor: isDark ? const Color(0xFF1A1A24) : Colors.white,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: inputBg,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                    items: dbLlmConfigs.map((cfg) {
+                      final id = cfg['id']?.toString() ?? '';
+                      final name = cfg['name']?.toString() ?? '${cfg['provider']} - ${cfg['model']}';
+                      final modelStr = cfg['model']?.toString() ?? '';
+                      return DropdownMenuItem<String>(
+                        value: id,
+                        child: Text('$name ($modelStr)', overflow: TextOverflow.ellipsis),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        final match = dbLlmConfigs.firstWhere((c) => c['id']?.toString() == val, orElse: () => dbLlmConfigs.first);
+                        setState(() {
+                          _selectedProvider = match['provider']?.toString() ?? 'google';
+                          _selectedModel = match['model']?.toString() ?? 'gemini-2.5-flash';
+                        });
+                      }
+                    },
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(height: 14),
+          ],
+
+          // Section Card 2: Provider & Model Selectors
+          Builder(builder: (context) {
+            final availableProviders = ['google', 'openai', 'anthropic', 'ollama'];
+            if (!availableProviders.contains(_selectedProvider)) {
+              availableProviders.add(_selectedProvider);
+            }
+
+            final currentModelOptions = List<String>.from(_providerModels[_selectedProvider] ?? []);
+            if (!currentModelOptions.contains(_selectedModel)) {
+              currentModelOptions.add(_selectedModel);
+            }
+
+            return Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'LLM PROVIDER & MODEL',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    value: _selectedProvider,
+                    dropdownColor: isDark ? const Color(0xFF1A1A24) : Colors.white,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: inputBg,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                    items: availableProviders.map((p) {
+                      final label = p == 'google'
+                          ? 'Google Gemini'
+                          : p == 'openai'
+                              ? 'OpenAI GPT'
+                              : p == 'anthropic'
+                                  ? 'Anthropic Claude'
+                                  : p.toUpperCase();
+                      return DropdownMenuItem(value: p, child: Text(label, overflow: TextOverflow.ellipsis));
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() {
+                          _selectedProvider = val;
+                          _selectedModel = _providerModels[val]?.first ?? 'gemini-2.5-flash';
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    value: _selectedModel,
+                    dropdownColor: isDark ? const Color(0xFF1A1A24) : Colors.white,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 13.5),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: inputBg,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                    items: currentModelOptions
+                        .map((m) => DropdownMenuItem(value: m, child: Text(m, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _selectedModel = val);
+                    },
+                  ),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 14),
+
+          // Section Card 3: Lead Agent Persona Selector
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: borderColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'LEAD AGENT PERSONA',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: isDark ? Colors.white60 : Colors.black54,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  value: _selectedLeadAgentId,
+                  dropdownColor: isDark ? const Color(0xFF1A1A24) : Colors.white,
+                  style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: inputBg,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  ),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('Default Lead Architect', overflow: TextOverflow.ellipsis)),
+                    ...agentsList.map((a) => DropdownMenuItem<String?>(
+                          value: a['id']?.toString(),
+                          child: Text('${a['name']} (${a['role']})', overflow: TextOverflow.ellipsis),
+                        )),
+                  ],
+                  onChanged: (val) => setState(() => _selectedLeadAgentId = val),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Action Buttons Row (Cancel & Save)
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white60 : Colors.black54,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isDark ? Colors.white : const Color(0xFF1C1C1E),
+                      foregroundColor: isDark ? Colors.black : Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: _isSaving ? null : _saveConfig,
+                    child: _isSaving
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: isDark ? Colors.black : Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Save Configuration',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                          ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

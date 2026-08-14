@@ -11,8 +11,9 @@ from gateway.core.pod.lead_loop import get_pod_lead_loop
 from gateway.core.pod.pod_engine import get_pod_engine
 from gateway.server.request_context import gateway_user_id
 from gateway.storage.database import async_session_factory
-from gateway.storage.models import DiffReviewModel, PodThreadMessageModel, WorkerRunModel
-from sqlalchemy import select
+from gateway.storage.models import DiffReviewModel, FeaturePodModel, PodAgentModel, PodThreadMessageModel, WorkerRunModel
+from gateway.utils import parse_uuid
+from sqlalchemy import select, or_
 
 router = APIRouter(prefix="/pods", tags=["pods"])
 
@@ -120,19 +121,22 @@ class UpdatePodConfigRequest(BaseModel):
 @router.get("/{pod_id}/config")
 async def get_pod_config(pod_id: str):
     """Get LLM and agent configuration for a pod."""
-    async with async_session_factory() as session:
-        try:
-            pod_uuid = parse_uuid(pod_id)
-        except Exception:
-            raise HTTPException(status_code=404, detail="Invalid Pod ID format")
+    from sqlalchemy import or_
 
-        stmt = select(FeaturePodModel).where(FeaturePodModel.id == pod_uuid)
+    async with async_session_factory() as session:
+        pod_str = str(pod_id)
+        pod_uuid = parse_uuid(pod_id)
+
+        stmt = select(FeaturePodModel).where(or_(FeaturePodModel.id == pod_str, FeaturePodModel.id == pod_uuid))
         res = await session.execute(stmt)
         pod = res.scalar_one_or_none()
         if not pod:
             raise HTTPException(status_code=404, detail="Pod not found")
 
-        lead_stmt = select(PodAgentModel).where(PodAgentModel.pod_id == pod_uuid, PodAgentModel.role == "lead")
+        lead_stmt = select(PodAgentModel).where(
+            or_(PodAgentModel.pod_id == pod_str, PodAgentModel.pod_id == pod_uuid),
+            PodAgentModel.role == "lead"
+        )
         lead_res = await session.execute(lead_stmt)
         lead_agent = lead_res.scalar_one_or_none()
 
@@ -149,13 +153,13 @@ async def get_pod_config(pod_id: str):
 @router.patch("/{pod_id}/config")
 async def update_pod_config(pod_id: str, body: UpdatePodConfigRequest):
     """Update LLM provider/model and default agents for a pod."""
-    async with async_session_factory() as session:
-        try:
-            pod_uuid = parse_uuid(pod_id)
-        except Exception:
-            raise HTTPException(status_code=404, detail="Invalid Pod ID format")
+    from sqlalchemy import or_
 
-        stmt = select(FeaturePodModel).where(FeaturePodModel.id == pod_uuid)
+    async with async_session_factory() as session:
+        pod_str = str(pod_id)
+        pod_uuid = parse_uuid(pod_id)
+
+        stmt = select(FeaturePodModel).where(or_(FeaturePodModel.id == pod_str, FeaturePodModel.id == pod_uuid))
         res = await session.execute(stmt)
         pod = res.scalar_one_or_none()
         if not pod:
@@ -222,9 +226,12 @@ async def get_pod_thread(pod_id: str):
 async def list_worker_runs(pod_id: str):
     """List ephemeral worker runs for a pod."""
     async with async_session_factory() as session:
+        pod_str = str(pod_id)
+        pod_uuid = parse_uuid(pod_id)
+
         stmt = (
             select(WorkerRunModel)
-            .where(WorkerRunModel.pod_id == pod_id)
+            .where(or_(WorkerRunModel.pod_id == pod_str, WorkerRunModel.pod_id == pod_uuid))
             .order_by(WorkerRunModel.started_at.desc())
         )
         res = await session.execute(stmt)
@@ -234,7 +241,7 @@ async def list_worker_runs(pod_id: str):
             "pod_id": pod_id,
             "runs": [
                 {
-                    "id": r.id,
+                    "id": str(r.id),
                     "subtask": r.subtask,
                     "status": r.status,
                     "tool_calls": r.tool_calls_json or [],
@@ -246,6 +253,21 @@ async def list_worker_runs(pod_id: str):
                 for r in runs
             ],
         }
+
+
+@router.delete("/{pod_id}/workers")
+async def clear_pod_workers(pod_id: str):
+    """Delete all worker runs for a pod to start with a clean slate."""
+    from sqlalchemy import delete
+    pod_str = str(pod_id)
+    pod_uuid = parse_uuid(pod_id)
+
+    async with async_session_factory() as session:
+        stmt = delete(WorkerRunModel).where(or_(WorkerRunModel.pod_id == pod_str, WorkerRunModel.pod_id == pod_uuid))
+        await session.execute(stmt)
+        await session.commit()
+
+    return {"pod_id": pod_id, "status": "cleared"}
 
 
 @router.post("/{pod_id}/diffs/{hunk_id}/review")
