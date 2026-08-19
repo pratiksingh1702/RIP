@@ -26,12 +26,16 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "RIP — Repository Intelligence Platform",
+  title: "Pyrion — Repository Intelligence Platform",
   description:
     "Tree-Sitter AST code-graph engine and 7-stage RBAC Context Gateway for AI coding agents.",
   icons: {
-    icon: "/favicon.svg",
-    apple: "/icon-192.png",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.png", type: "image/png" },
+    ],
+    shortcut: "/favicon.svg",
+    apple: "/favicon.png",
   },
   manifest: "/manifest.json",
 };
