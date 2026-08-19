@@ -4,6 +4,11 @@ import { db } from "./db";
 import { Role } from "@prisma/client";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
+  secret:
+    process.env.AUTH_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
+    "dev-secret-key-32-chars-long-for-production",
   providers: [
     GitHub({
       clientId: process.env.GITHUB_CLIENT_ID || "",
@@ -118,5 +123,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
 });
