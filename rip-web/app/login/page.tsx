@@ -1,12 +1,26 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Link from "next/link";
-import { signIn } from "@/lib/auth";
+import { signIn } from "next-auth/react";
 import { SectionWrapper } from "@/components/shared/SectionWrapper";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Github, ArrowLeft, Shield } from "lucide-react";
+import { Github, ArrowLeft, Shield, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
+  const [loading, setLoading] = useState(false);
+
+  const handleSignIn = async () => {
+    setLoading(true);
+    try {
+      await signIn("github", { callbackUrl: "/dashboard" });
+    } catch (err) {
+      console.error("Sign-in error:", err);
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="pt-32 pb-24 font-sans min-h-screen">
       <SectionWrapper>
@@ -31,17 +45,19 @@ export default function LoginPage() {
               Connect the GitHub account you use for code contributions to access your dashboard and track earned profit-share points.
             </p>
 
-            <form
-              action={async () => {
-                "use server";
-                await signIn("github", { redirectTo: "/dashboard" });
-              }}
+            <Button
+              onClick={handleSignIn}
+              disabled={loading}
+              size="lg"
+              className="w-full gap-2.5 font-mono text-xs cursor-pointer"
             >
-              <Button type="submit" size="lg" className="w-full gap-2.5 font-mono text-xs">
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
                 <Github className="w-4 h-4" />
-                <span>Continue with GitHub OAuth</span>
-              </Button>
-            </form>
+              )}
+              <span>{loading ? "Redirecting to GitHub..." : "Continue with GitHub OAuth"}</span>
+            </Button>
 
             <div className="mt-8 pt-6 border-t border-line text-[11px] font-mono text-ink-faint leading-relaxed">
               We only request read access to your public GitHub profile and PR history for automatic point ledger attribution.
