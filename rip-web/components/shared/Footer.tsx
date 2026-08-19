@@ -9,9 +9,13 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-line">
           {/* Col 1: Brand */}
           <div className="md:col-span-1">
-            <Link href="/" className="flex items-center gap-2 font-mono font-bold text-ink mb-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-signal shadow-[0_0_6px_rgba(52,82,255,0.6)]" />
-              <span>RIP</span>
+            <Link href="/" className="flex items-center gap-2.5 font-mono font-bold text-ink mb-3 group">
+              <img
+                src="/favicon.svg"
+                alt="Pyrion Logo"
+                className="w-5 h-5 object-contain group-hover:scale-105 transition-transform"
+              />
+              <span>Pyrion</span>
             </Link>
             <p className="text-xs text-ink-muted leading-relaxed mb-4">
               Repository Intelligence Platform. AST-level code graphs and an RBAC Context Gateway for AI coding agents.

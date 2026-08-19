@@ -41,10 +41,14 @@ export function Nav() {
         {/* Brand */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-ink font-mono font-bold text-sm tracking-tight hover:text-signal transition-colors group"
+          className="flex items-center gap-2.5 text-ink font-mono font-bold text-sm tracking-tight hover:opacity-80 transition-opacity group"
         >
-          <span className="w-2.5 h-2.5 rounded-full bg-signal shadow-[0_0_8px_rgba(52,82,255,0.6)] group-hover:scale-125 transition-transform" />
-          <span className="font-mono tracking-normal">RIP</span>
+          <img
+            src="/favicon.svg"
+            alt="Pyrion Logo"
+            className="w-5 h-5 object-contain group-hover:scale-105 transition-transform"
+          />
+          <span className="font-mono tracking-normal font-bold">Pyrion</span>
           <span className="hidden sm:inline-block text-xs font-normal text-ink-muted border-l border-line pl-2">
             Context Gateway
           </span>
