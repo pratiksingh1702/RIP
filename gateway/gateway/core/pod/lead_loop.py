@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import json
+import re
 from typing import Any
 from uuid import UUID as UUIDType, uuid4
 
@@ -19,6 +20,15 @@ from gateway.storage.database import async_session_factory
 from gateway.storage.models import FeaturePodModel, PodThreadMessageModel, SourceCredential, WorkerRunModel
 
 logger = logging.getLogger(__name__)
+
+
+def parse_uuid(val: Any) -> UUIDType | None:
+    if not val:
+        return None
+    try:
+        return UUIDType(str(val).strip())
+    except (ValueError, AttributeError):
+        return None
 
 
 class PodLeadLoop:
@@ -136,9 +146,9 @@ class PodLeadLoop:
             f"Pod Goal: {pod.goal_description or 'Feature development'}\n"
             f"Repository Context Files: {scope_files}\n\n"
             "OPERATING GUIDELINES & DECISION MAKING:\n"
-            "1. BE AUTONOMOUS: You have full access to orchestration tools ('delegate_code_writing_task', 'answer_user', 'instruct_worker'). You must decide the best course of action.\n"
-            "2. DIRECT RESPONSES: Use the 'answer_user' tool to reply to conversational questions, requests for information, or greetings. Never delegate these.\n"
-            "3. DELEGATE FOR CODE: ONLY use the 'delegate_code_writing_task' tool when actual code needs to be written or modified across files.\n"
+            "1. BE AUTONOMOUS & DECISIVE: Make intelligent decisions based on project context and goals.\n"
+            "2. DIRECT RESPONSES: Use the 'answer_user' tool or reply with clear text for conversational queries, greetings, or explanations.\n"
+            "3. DELEGATE TO WORKERS FOR CODE IMPLEMENTATION: Use 'delegate_code_writing_task' or 'delegate_task' ONLY when actual code needs to be written or edited across files.\n"
             "4. WORKER SUPERVISION: Use 'instruct_worker' if an active worker run needs course-correction or updated guidance."
         )
 
@@ -153,8 +163,13 @@ class PodLeadLoop:
                 else:
                     formatted_messages.append({"role": role, "content": tm.content})
 
-        # Always provide tools to the Lead Agent so it can autonomously decide its actions.
-        active_tools = lead_tools
+        target_msg = (user_message or "").strip().lower()
+        is_conversational = bool(re.search(r"\b(hello|hi|hey|how are you|good morning|good evening|good afternoon|thank you|thanks|bye|goodbye|see you|who are you|what is this|what can you do)\b", target_msg, re.IGNORECASE))
+        coding_keywords = {"code", "build", "implement", "create", "make", "worker", "plan", "write", "fix", "add", "develop", "setup", "run", "test", "auth", "api", "screen", "provider", "refactor", "delete", "feature", "delegate", "assign", "initiate"}
+        has_coding_intent = any(kw in target_msg for kw in coding_keywords)
+        is_pure_greeting = is_conversational and not has_coding_intent
+
+        active_tools = [] if is_pure_greeting or not has_coding_intent else lead_tools
 
         resp = await self.llm_interface.call_with_tools(messages=formatted_messages, tools=active_tools, config=llm_config)
         
@@ -167,10 +182,10 @@ class PodLeadLoop:
             
             if tool_name == "answer_user":
                 response_text = args.get("text", "")
-            elif tool_name == "delegate_code_writing_task" or tool_name == "delegate_task":
+            elif tool_name in ("delegate_code_writing_task", "delegate_task"):
                 subtask = args.get("subtask", "Feature implementation task")
                 target_agent_raw = args.get("target_agent_id")
-                target_agent = parse_uuid(target_agent_raw) if target_agent_raw and str(target_agent_raw).strip() else None
+                target_agent = parse_uuid(target_agent_raw)
                 
                 # Immediately spawn a worker record
                 async with async_session_factory() as session:
@@ -186,7 +201,6 @@ class PodLeadLoop:
                     worker_result = {"run_id": str(worker.id), "status": "running", "subtask": subtask}
                     
                     # Launch parallel background worker execution task asynchronously
-                    import asyncio
                     asyncio.create_task(
                         self.worker_runner.execute_subtask(
                             pod_id=pod_id_str,
@@ -246,6 +260,7 @@ class PodLeadLoop:
             "worker_run": worker_result,
             "supervisor_notes": {},
         }
+
     async def process_user_message_stream(
         self,
         pod_id: str | UUIDType,
@@ -377,6 +392,8 @@ class PodLeadLoop:
             yield f'data: {json.dumps({"type": "error", "message": f"Execution failed: {str(e)}"})}\n\n'
             
         return
+
+
 _lead_loop_instance: PodLeadLoop | None = None
 
 
