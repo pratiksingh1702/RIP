@@ -1,0 +1,53 @@
+---
+title: "Installation & Setup"
+description: "All installation methods: PyPI, standalone binaries, Docker infrastructure, and source builds."
+order: 3
+category: "Getting Started"
+---
+
+# Installation & Setup
+
+RIP can be installed as a local CLI tool, run inside containerized server infrastructure, or built directly from source.
+
+## Installation Methods
+
+### 1. PyPI (Recommended for CLI)
+Install RIP with Python 3.11+:
+
+```bash
+pip install repo-intelligence==0.1.0
+```
+
+### 2. Standalone Binary Install
+Prebuilt binaries with embedded Tree-Sitter grammars are available for Linux, macOS (Apple Silicon / Intel), and Windows on [GitHub Releases](https://github.com/pratiksingh1702/RIP/releases/latest).
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/pratiksingh1702/RIP/main/scripts/install.sh | bash
+```
+
+### 3. Docker Infrastructure (Server & Team Mode)
+For team workspaces requiring persistent Neo4j, Qdrant, and PostgreSQL instances, launch the multi-container stack:
+
+```bash
+# Clone the repository
+git clone https://github.com/pratiksingh1702/RIP.git
+cd RIP
+
+# Launch Docker Compose
+docker-compose up -d
+```
+
+#### Services Spawned
+* **Neo4j 5 Community (`localhost:7474` / `7687`):** Graph database for AST nodes and caller edges.
+* **Qdrant v1.10.1 (`localhost:6333`):** Vector store for code semantic search.
+* **PostgreSQL 16 (`localhost:5433`):** Relational store for active sessions, API keys, and workspace metadata.
+* **Redis 7 (`localhost:6379`):** Fast in-memory cache for indexing status and real-time pub/sub.
+
+### 4. Build from Source (`uv`)
+```bash
+git clone https://github.com/pratiksingh1702/RIP.git
+cd RIP
+uv sync
+uv run repo --help
+```

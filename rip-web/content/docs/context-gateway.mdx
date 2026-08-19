@@ -1,0 +1,60 @@
+---
+title: "Context Gateway Architecture"
+description: "Deep dive into the 7-stage pipeline that arbitrates context for AI coding agents."
+order: 5
+---
+
+# Context Gateway Architecture
+
+The **Context Gateway** is the core intelligence component of RIP. It receives natural-language instructions from developers or agents and translates them into an optimal, safe payload of code context.
+
+```
+Prompt ──> [1. Intent Classification]
+               │
+               ▼
+           [2. Session Tracking]
+               │
+               ▼
+           [3. Token Budgeting]
+               │
+               ▼
+           [4. Parallel AST Execution]
+               │
+               ▼
+           [5. Lock & Conflict Check]
+               │
+               ▼
+           [6. Rank & Compress]
+               │
+               ▼
+           [7. RBAC Permission Filter] ──> Output Context
+```
+
+## Stage 1: Intent Classification (`ClassifierEngine`)
+Categorizes user intent into semantic classes:
+- `REFACTOR`: Deep caller-callee trees and test coverage lookups.
+- `BUG_FIX`: Error trace symbol matching and recent git blame diffs.
+- `EXPLORATION`: High-level architecture modules and interface definitions.
+- `SECURITY_AUDIT`: Taint analysis across request handlers and database callers.
+
+## Stage 2: Session Tracking (`SessionStore`)
+Assigns a PostgreSQL session entity to trace all accessed symbols, preventing state loss during multi-turn agent conversations.
+
+## Stage 3: Token Budgeting (`PlannerEngine`)
+Allocates a strict token ceiling across knowledge sources:
+- Symbol AST bodies: ~60%
+- Git diffs / blame: ~20%
+- External docs / dependencies: ~10%
+- Reserve buffer for prompt template: ~10%
+
+## Stage 4: Parallel Execution (`ExecutorEngine`)
+Runs concurrent asyncio queries across Tree-Sitter syntax graphs and repository metadata.
+
+## Stage 5: Lock & Conflict Detection (`ConflictDetector`)
+Checks whether another active session is modifying the same file or AST subtree. If an overlap occurs, an advisory lock warning is emitted to prevent race conditions.
+
+## Stage 6: Rank & Compress (`RankerEngine`)
+Removes redundant syntax boilerplate, collapses unchanged function bodies into signatures, and packs maximum semantic density into the allocated tokens.
+
+## Stage 7: RBAC Permission Filter (`PermissionEngine`)
+Validates user and agent permission scopes. Redacts sensitive credentials (e.g. `.env` files, production secrets) and restricted directories before returning context.

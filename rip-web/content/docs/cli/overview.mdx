@@ -1,0 +1,47 @@
+---
+title: "CLI Overview & Global Flags"
+description: "Master reference for the RIP Command-Line Interface, global options, and output formats."
+order: 6
+category: "CLI Command Reference"
+---
+
+# CLI Overview & Global Flags
+
+The `repo` CLI is the primary terminal interface for scanning, parsing, querying, and managing RIP instances.
+
+## Command Syntax
+
+```bash
+repo [GLOBAL_FLAGS] <COMMAND> [COMMAND_OPTIONS] [ARGUMENTS]
+```
+
+---
+
+## Global Flags
+
+| Flag | Short | Description | Default |
+|---|---|---|---|
+| `--verbose` | `-v` | Enable detailed debug logs and AST traversal metrics | `false` |
+| `--mode` | `-m` | Force runtime mode: `local`, `auto`, or `server` | `auto` |
+| `--project-id` | `-p` | Scope the command to a specific registered project ID | Active project |
+| `--format` | `-f` | Output format: `text`, `json`, or `table` | `text` |
+| `--help` | `-h` | Display contextual help and flag reference | — |
+| `--version` | `-V` | Output installed RIP version and engine build | — |
+
+---
+
+## Output Formats
+
+### JSON Output (`--format json`)
+Useful for piping RIP outputs directly into CI scripts or custom agent runners:
+
+```bash
+repo impact PaymentService.charge --format json | jq '.affected_services'
+```
+
+### Table Output (`--format table`)
+Renders formatted ASCII terminal tables for quick visual inspections of symbols and dependencies:
+
+```bash
+repo dead-code --format table
+```

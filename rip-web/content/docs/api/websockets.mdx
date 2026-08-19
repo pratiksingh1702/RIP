@@ -1,0 +1,40 @@
+---
+title: "Real-time WebSocket Streams"
+description: "Live WebSocket protocols for indexing progress, server job queues, and multi-turn agent chat."
+order: 16
+category: "REST & WebSocket API"
+---
+
+# Real-time WebSocket Streams
+
+RIP provides real-time WebSockets for streaming progress to web dashboards, VS Code extensions, and the Flutter APK.
+
+## 1. Single Job Indexing Progress
+`WS /ws/index/{job_id}`
+
+Connect immediately after calling `POST /index` to stream real-time file-by-file progress.
+
+### Message Payload
+```json
+{
+  "job_id": "job_99482",
+  "progress_pct": 68.4,
+  "current_file": "lib/controllers/audio_player.dart",
+  "symbols_indexed": 840,
+  "elapsed_seconds": 1.2
+}
+```
+
+---
+
+## 2. All Active Jobs Stream
+`WS /ws/jobs`
+
+Provides a firehose of all concurrent Git clone and AST indexing jobs across the server.
+
+---
+
+## 3. Multi-Turn Agent Chat Stream
+`WS /ws/chat/{session_id}?after_seq=0`
+
+Streams agent thought steps, pipeline stage completions, AST context resolution chunks, and final assistant responses token by token.

@@ -1,0 +1,46 @@
+---
+title: "Complete System Architecture"
+description: "Detailed system design, parser layer, multi-database storage engines, and gateway lifecycle."
+order: 24
+category: "System Architecture"
+---
+
+# Complete System Architecture
+
+RIP is architected as a high-throughput, multi-tiered intelligence engine separating parsing, graph storage, context planning, and client protocols.
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        USER & AGENT INTERFACES                         │
+│   CLI (repo) · VS Code Extension · Flutter APK/Desktop · MCP (stdio/SSE)│
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │ HTTP / WebSocket / JSON-RPC
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                     LAYER 3: GATEWAY & PIPELINE                        │
+│   • Intent Classifier (ClassifierEngine)                               │
+│   • Session Tracker & Lock Store (Postgres 5433)                       │
+│   • Token Allocator (PlannerEngine)                                    │
+│   • Concurrency Conflict Detector                                      │
+│   • AST Context Ranker & Compressor (RankerEngine)                     │
+│   • RBAC Secret Redaction Engine (PermissionEngine)                    │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │ Internal Graph & Vector Queries
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                     LAYER 2: STORAGE & INDICES                         │
+│   • Neo4j 5 Community: Typed AST Call Graph (Nodes & Relationships)   │
+│   • Qdrant v1.10.1: Semantic Code Vector Store                         │
+│   • PostgreSQL 16 (Port 5433): Sessions, Roles, API Keys, Webhooks     │
+│   • SQLite: Local-mode embedded single-file AST database               │
+│   • Redis 7: Cache & Job Pub/Sub Queue                                 │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │ Syntax Parsing & File Discovery
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                     LAYER 1: PARSER & DISCOVERY                        │
+│   • Tree-Sitter C/Rust FFI Grammar Parsers                             │
+│   • Python, TypeScript, Java, Go, Rust, Dart                           │
+│   • Incremental Git Diff Watcher & .gitignore Evaluator                │
+└────────────────────────────────────────────────────────────────────────┘
+```

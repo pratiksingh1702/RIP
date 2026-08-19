@@ -1,0 +1,72 @@
+---
+title: "Configuration & Environment"
+description: "Configuring .repo-intel.json, environment variables, LLM pool connections, and database parameters."
+order: 5
+category: "Getting Started"
+---
+
+# Configuration & Environment
+
+RIP is configured via a project-level configuration file (`.repo-intel.json`) and standard environment variables.
+
+## Project Configuration (`.repo-intel.json`)
+
+When you run `repo init .`, RIP creates `.repo-intel.json` in your repository root:
+
+```json
+{
+  "project_name": "my-backend-service",
+  "project_id": "proj_99482",
+  "languages": ["python", "typescript", "rust"],
+  "include_paths": ["src", "lib", "server", "core"],
+  "exclude_paths": [
+    "node_modules",
+    ".git",
+    "dist",
+    "build",
+    "target",
+    "__pycache__",
+    ".venv"
+  ],
+  "gateway": {
+    "default_token_budget": 12000,
+    "max_hops": 3,
+    "enable_session_locks": true,
+    "enable_secret_redaction": true
+  }
+}
+```
+
+---
+
+## Environment Variables (`.env`)
+
+In Server Mode, RIP reads environment variables from `.env` in the working directory:
+
+```bash
+# Server & Port
+SERVER_HOST=0.0.0.0
+SERVER_PORT=8000
+SECRET_KEY=change-in-production-secret-key-32-chars
+
+# PostgreSQL Database (Sessions, API Keys, Roles, Workspaces)
+DATABASE_URL=postgresql://repo_intel:repo_intel@localhost:5433/repo_intel?schema=public
+
+# Neo4j Graph Database
+NEO4J_URI=bolt://localhost:7687
+NEO4J_USER=neo4j
+NEO4J_PASSWORD=password
+
+# Qdrant Vector Database
+QDRANT_HOST=localhost
+QDRANT_PORT=6333
+QDRANT_COLLECTION=rip_code_vectors
+
+# Redis Cache & Pub/Sub
+REDIS_URL=redis://localhost:6379/0
+
+# Optional LLM API Keys for Narration
+ANTHROPIC_API_KEY=sk-ant-...
+OPENAI_API_KEY=sk-...
+OLLAMA_BASE_URL=http://localhost:11434
+```

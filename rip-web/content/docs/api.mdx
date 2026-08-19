@@ -1,0 +1,86 @@
+---
+title: "REST & WebSocket API Reference"
+description: "Specifications for RIP Context Gateway endpoints and real-time WebSocket event streams."
+order: 4
+---
+
+# REST & WebSocket API Reference
+
+The RIP Context Gateway exposes RESTful endpoints and real-time WebSockets for indexing status, AST graph queries, and session tracking.
+
+## Base URL
+```
+http://localhost:8000
+```
+
+## Authentication
+Pass your API key in the `Authorization` header:
+```http
+Authorization: Bearer <YOUR_API_KEY>
+```
+
+---
+
+## Endpoints
+
+### `POST /context`
+Submit a prompt or query to the 7-stage Context Gateway pipeline.
+
+#### Request Body
+```json
+{
+  "prompt": "Refactor error handling in server/app.py",
+  "max_tokens": 12000,
+  "role": "developer",
+  "session_id": "sess_8912"
+}
+```
+
+#### Response (200 OK)
+```json
+{
+  "session_id": "sess_8912",
+  "intent": "REFACTOR",
+  "tokens_allocated": 7850,
+  "locked_files": [],
+  "ranked_symbols": [
+    {
+      "name": "envelope_errors",
+      "kind": "function",
+      "file": "server/middleware/errors.py",
+      "lines": [10, 42],
+      "score": 0.96
+    }
+  ],
+  "context": "..."
+}
+```
+
+---
+
+### `GET /graph/symbols`
+Search the AST knowledge graph for symbols by identifier or file path.
+
+#### Query Parameters
+- `q`: Search string (e.g. `ServerRuntime`)
+- `kind`: `class`, `function`, `interface`, `variable`
+- `limit`: Default `50`
+
+---
+
+## WebSocket Streams
+
+### `WS /ws/jobs`
+Live real-time stream of all AST parsing and indexing jobs.
+
+### `WS /ws/index/{job_id}`
+Stream progress events (percentage, currently indexed files) for an active indexing run.
+
+```json
+{
+  "job_id": "job_9941",
+  "progress_pct": 74.5,
+  "current_file": "server/routers/auth.py",
+  "symbols_discovered": 1420
+}
+```

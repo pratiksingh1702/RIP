@@ -1,0 +1,67 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Contributor {
+  id            String         @id @default(cuid())
+  githubId      String         @unique
+  githubLogin   String         @unique
+  name          String?
+  avatarUrl     String?
+  joinedAt      DateTime       @default(now())
+  isActive      Boolean        @default(true)
+  contributions Contribution[]
+  role          Role           @default(CONTRIBUTOR)
+
+  @@map("contributors")
+}
+
+enum Role {
+  CONTRIBUTOR
+  MAINTAINER
+  ADMIN
+}
+
+model Contribution {
+  id            String           @id @default(cuid())
+  contributor   Contributor      @relation(fields: [contributorId], references: [id], onDelete: Cascade)
+  contributorId String
+  type          ContributionType
+  points        Float
+  sourceUrl     String?          // link to the merged PR / review / issue
+  prNumber      Int?
+  repo          String?
+  mergedAt      DateTime         @default(now())
+  createdAt     DateTime         @default(now())
+  note          String?          // e.g. "manual adjustment by admin: reason"
+
+  @@map("contributions")
+}
+
+enum ContributionType {
+  PR_SMALL
+  PR_MEDIUM
+  PR_LARGE
+  REVIEW
+  TRIAGE
+  DOCS
+  MANUAL_ADJUSTMENT
+}
+
+model PayoutPeriod {
+  id          String   @id @default(cuid())
+  label       String   // "Q1 2027"
+  startDate   DateTime
+  endDate     DateTime
+  netProfit   Float?   // filled in manually by admin when known
+  poolPercent Float    @default(0.4) // 40% default, adjustable 0.3–0.5
+  published   Boolean  @default(false)
+
+  @@map("payout_periods")
+}

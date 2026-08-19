@@ -1,0 +1,13 @@
+# Build Progress
+
+- [x] **Phase 0 — Scaffold**: App scaffolded with Next.js 15, React 19, Tailwind CSS 4, Prisma, NextAuth v5, Octokit, Framer Motion, Three.js / R3F / Drei, Lenis smooth scroll, Shiki, cmdk, canvas-confetti, Zod, Vitest.
+- [x] **Phase 1 — Layout shell & design system page**: Reusable Nav with floating pill & responsive drawer, Footer, Eyebrow (diff-hunk tags), SectionWrapper, Button, Badge, Card, and full `/design-system` page with color swatches, variable typography explorer, and icon slot machine.
+- [x] **Phase 2 — Landing page (`/`)**: High-contrast Hero with `Instrument Serif` typography, interactive React Three Fiber 3D AST node-and-edge graph, 4 Framework Pillars, 7-Step Context Gateway timeline scrubber (`ClassifierEngine`, `SessionStore`, `PlannerEngine`, `ExecutorEngine`, `ConflictDetector`, `RankerEngine`, `PermissionEngine`), and Contribute CTA band.
+- [x] **Phase 3 — Documentation Portal (`/docs/*`)**: MDX pipeline, 10 complete doc guides (`introduction`, `quickstart`, `cli`, `api`, `context-gateway`, `mcp`, `clients/vscode`, `clients/flutter`, `architecture`, `contribute-terms`), `cmdk` search dialog (Cmd+K / Ctrl+K), syntax highlighting, and copy-to-clipboard buttons.
+- [x] **Phase 4 — Context Gateway Simulator (`/playground`)**: Interactive two-column playground with prompt presets, token budget slider, target model selector, staggered 7-stage animated pipeline execution, realistic telemetry simulation, and "Simulated" transparency badge.
+- [x] **Phase 5 — Database & Auth**: Prisma schema (`Contributor`, `Contribution`, `PayoutPeriod`), `seed.ts` generator, NextAuth GitHub OAuth provider, automatic contributor upsert on login.
+- [x] **Phase 6 — Contributor Profit-Share & Leaderboard**: Rolling 365-day active point calculation engine in `lib/points.ts` (tested with 100% passing Vitest suite), `/contribute` program page with formula card and point table, `/contribute/leaderboard` sortable public ledger, and auth-gated `/dashboard` personal metrics.
+- [x] **Phase 7 — GitHub Webhook (`POST /api/webhooks/github`)**: Webhook handler with HMAC SHA-256 constant-time signature verification, PR merge event handling, and automatic label-based point attribution (`size:small`, `size:medium`, `size:large`, `docs`).
+- [x] **Phase 8 — Admin Adjustment Endpoint (`POST /api/points/adjust`)**: Role-protected endpoint requiring `ADMIN` role with Zod validation.
+- [x] **Phase 9 — Polish & QA**: Zero TypeScript errors, 8/8 Vitest tests passing, successful `next build` static page generation across all 19 routes.
+- [x] **Phase 10 — Deployment readiness**: Production `.env.example`, PWA `manifest.json`, standard Vercel + Neon Postgres hosting architecture.

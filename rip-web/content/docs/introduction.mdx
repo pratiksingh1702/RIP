@@ -1,0 +1,50 @@
+---
+title: "Introduction to RIP"
+description: "Turn any codebase into a queryable knowledge graph for developers and autonomous AI coding agents."
+order: 1
+category: "Getting Started"
+---
+
+# Introduction to RIP
+
+**RIP (Repository Intelligence Platform)** is an understanding engine that bridges codebases and AI coding agents. Instead of splitting source code into arbitrary text chunks and relying on naive vector search, RIP parses repositories using **Tree-Sitter** into an AST-level semantic knowledge graph, storing symbols, call chains, inheritance trees, and import hierarchies in native graph and vector stores.
+
+```
+   ┌──────────────────────────────────────────────────────────────┐
+   │                       AI Coding Agent                        │
+   │            (Claude Code, Cursor, Windsurf, Custom)           │
+   └──────────────────────────────┬───────────────────────────────┘
+                                  │ Natural Language or AST Query
+                                  ▼
+   ┌──────────────────────────────────────────────────────────────┐
+   │                   RIP Context Gateway (7 Stages)             │
+   │   Classifier ➔ Session ➔ Planner ➔ Executor ➔ Lock Check   │
+   │                   ➔ Ranker ➔ RBAC Filter                     │
+   └──────────────────────────────┬───────────────────────────────┘
+                                  │ Token-Bounded Context & Locks
+                                  ▼
+   ┌──────────────────────────────────────────────────────────────┐
+   │              Tree-Sitter AST & Knowledge Graph               │
+   │     (Neo4j Graph + Qdrant Vectors + Postgres / SQLite)       │
+   └──────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Why Traditional Vector Dumps Fail
+
+Standard vector retrieval (RAG) splits code into arbitrary text lines. This causes fundamental failure modes for AI coding assistants:
+1. **Broken Syntax Boundaries:** Slicing a function in half loses type signatures, docstrings, and decorator annotations.
+2. **Missing Call Graphs:** An agent attempting to modify `PaymentService.charge` cannot see the 4 downstream controllers and workers that call it.
+3. **No Concurrency Safety:** Multiple agents running simultaneously in the same workspace overwrite each other's code without conflict detection.
+4. **Credential Leakage:** Sensitive environment variables, private certificates, and restricted directories leak directly into LLM prompts.
+
+---
+
+## How RIP Solves It
+
+* **AST-Level Symbol Indexing:** Uses Tree-Sitter grammars for TypeScript, Python, Java, Go, Rust, and Dart to extract exact syntax trees without regex heuristics.
+* **Impact & Blast Radius Analysis:** Traverse callers, callees, and dependencies up to $N$ hops to know what will break before committing code.
+* **The 7-Stage Context Gateway:** Guaranteed token budgeting, session tracking, conflict locking, and role-based secret redaction.
+* **Model Context Protocol (MCP):** Native MCP server integration allowing Cursor, Windsurf, and Claude to call `rip_trace` directly.
+* **Local-First & Offline:** Runs 100% offline with zero cloud telemetry and no mandatory Docker containers.

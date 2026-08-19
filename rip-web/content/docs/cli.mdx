@@ -1,0 +1,45 @@
+---
+title: "CLI Command Reference"
+description: "Complete command-line interface documentation for RIP CLI."
+order: 3
+---
+
+# CLI Command Reference
+
+The `rip` command-line utility provides tools to parse, index, search, and run local Context Gateway server instances.
+
+## Commands Overview
+
+| Command | Description |
+|---|---|
+| `rip init` | Initialize a `.repo-intel.json` config in the current directory |
+| `rip index` | Parse syntax trees and generate AST symbol graph |
+| `rip query <prompt>` | Query the Context Gateway with a natural language prompt |
+| `rip graph` | Inspect callers, callees, and dependencies for a symbol |
+| `rip serve` | Launch the local Context Gateway REST & WebSocket server |
+| `rip mcp` | Launch the Model Context Protocol stdio server for LLM agents |
+
+## `rip init`
+```bash
+rip init [--languages python,typescript,rust] [--max-tokens 12000]
+```
+Creates configuration parameters for AST parsing, token limits, and lock detectors.
+
+## `rip index`
+```bash
+rip index [--force] [--concurrency 4] [--output .repo-intel/graph.db]
+```
+- `--force`: Rebuild the AST graph from scratch ignoring incremental cache.
+- `--concurrency`: Number of concurrent worker threads for syntax parsing.
+
+## `rip query`
+```bash
+rip query "Where is JWT verification handled?" --budget 8000 --format json
+```
+Passes the prompt to the 7-stage Context Gateway pipeline and outputs formatted, ranked, token-budgeted context.
+
+## `rip mcp`
+```bash
+rip mcp [--port 8080] [--stdio]
+```
+Starts the Model Context Protocol server for direct integration with Cursor, Claude Desktop, and Zed.

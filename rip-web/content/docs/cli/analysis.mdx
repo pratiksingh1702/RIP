@@ -1,0 +1,95 @@
+---
+title: "Code Analysis & Impact"
+description: "CLI commands to trace call chains, analyze modification impact, detect dead code, and query architectures."
+order: 8
+category: "CLI Command Reference"
+---
+
+# Code Analysis & Impact
+
+Commands to query the AST graph for call hierarchies, blast-radius estimations, dead-code detection, and architecture mapping.
+
+## `repo search`
+Searches the codebase using semantic vector search hybrid-ranked against the AST graph.
+
+```bash
+repo search "Where is JWT authentication verified?" [--limit 10]
+```
+
+---
+
+## `repo trace`
+Traces all incoming callers and outgoing callees of a function, class, or symbol.
+
+```bash
+repo trace <SYMBOL_NAME> [--depth 2] [--direction both|callers|callees]
+```
+
+### Example
+```bash
+repo trace verify_api_key --depth 2
+```
+
+Output:
+```text
+[RIP Trace] Symbol: verify_api_key (server/middleware/auth.py:18)
+├── Callers (Incoming):
+│   ├── index.router (server/app.py:94)
+│   ├── trace.router (server/app.py:95)
+│   └── impact.router (server/app.py:96)
+└── Callees (Outgoing):
+    ├── db.api_keys.find_unique (server/db.py:44)
+    └── crypto.timingSafeEqual (lib/crypto.py:12)
+```
+
+---
+
+## `repo impact`
+Computes the blast-radius before modifying or deleting a symbol.
+
+```bash
+repo impact <SYMBOL_NAME> [--risk-threshold medium|high]
+```
+
+### Example
+```bash
+repo impact PaymentService.charge
+```
+Output:
+```text
+[RIP Impact] Symbol: PaymentService.charge — Risk: HIGH
+Downstream Callers Affected: 4 services
+  → CheckoutController.processOrder (lines 45-88)
+  → InvoiceWorker.generateReceipt (lines 12-30)
+  → RefundHandler.executeRefund (lines 102-140)
+  → WebhookDispatcher.notifyPaymentComplete (lines 20-55)
+```
+
+---
+
+## `repo explain`
+Explains a symbol, module, or pattern using the AST graph with or without LLM narration.
+
+```bash
+repo explain <SYMBOL_OR_TOPIC> [--no-llm]
+```
+
+* `--no-llm`: Outputs purely graph-traversed caller/callee facts with 0 LLM tokens consumed.
+
+---
+
+## `repo dead-code`
+Scans the AST call graph for exported functions and classes that have 0 incoming caller references.
+
+```bash
+repo dead-code [--ignore-tests]
+```
+
+---
+
+## `repo architecture`
+Generates a high-level component relationship map showing module couplings and dependency directions.
+
+```bash
+repo architecture [--format json|mermaid]
+```

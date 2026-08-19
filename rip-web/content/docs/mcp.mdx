@@ -1,0 +1,56 @@
+---
+title: "Model Context Protocol (MCP)"
+description: "Configure RIP as an MCP server for Claude Desktop, Cursor, and Windsurf."
+order: 6
+---
+
+# Model Context Protocol (MCP)
+
+RIP natively supports Anthropic's **Model Context Protocol (MCP)**, allowing any MCP-compliant coding assistant to query your repository's AST graph directly as a set of structured tools.
+
+## Supported MCP Tools
+
+When RIP runs as an MCP server, it registers the following tools with the host agent:
+
+- `search_codebase`: Queries the AST symbol index using natural language or symbol names.
+- `get_context`: Runs the full 7-stage Context Gateway pipeline for a task prompt.
+- `explain_architecture`: Returns modular component breakdown and call hierarchies.
+- `validate_change`: Runs the Conflict Detector against active workspace files.
+- `record_action`: Logs agent file modifications to the PostgreSQL session store.
+
+---
+
+## Configuration
+
+### Claude Desktop
+Add RIP to your `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "rip": {
+      "command": "rip",
+      "args": ["mcp", "--stdio"],
+      "env": {
+        "DATABASE_URL": "postgresql://user:pass@localhost:5432/rip"
+      }
+    }
+  }
+}
+```
+
+### Cursor & Windsurf
+Add RIP to your MCP settings or workspace configuration:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "rip-gateway": {
+        "url": "http://localhost:8000/mcp/sse",
+        "transport": "sse"
+      }
+    }
+  }
+}
+```

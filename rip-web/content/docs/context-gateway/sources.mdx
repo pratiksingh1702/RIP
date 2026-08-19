@@ -1,0 +1,27 @@
+---
+title: "Data Sources & Circuit Breakers"
+description: "Connecting external sources (GitHub, Jira, Slack) and configuring source timeout circuit breakers."
+order: 19
+category: "Context Gateway Deep-Dive"
+---
+
+# Data Sources & Circuit Breakers
+
+The Context Gateway dynamically orchestrates context not only from local AST graphs, but also from external team sources.
+
+## Supported Sources
+
+1. **RIP Graph (Primary):** Tree-Sitter AST nodes, symbol definitions, and caller-callee graphs.
+2. **GitHub Source:** Open pull requests, issue threads, and commit diffs.
+3. **Jira Source:** Active sprint tickets and acceptance criteria.
+4. **Slack / Discord Source:** Thread discussions relating to bug reports or feature RFCs.
+
+---
+
+## Circuit Breakers & Fallbacks
+
+To prevent slow third-party APIs (e.g. Jira or Slack) from blocking agent execution, each source is wrapped in a circuit breaker:
+
+* **Timeout Ceiling:** 1.5 seconds per external source query.
+* **Failure Threshold:** 3 consecutive timeouts trips the circuit breaker, disabling the source for 60 seconds.
+* **Graceful Degradation:** If an external source fails, the Gateway proceeds with the local AST graph without failing the agent's query.

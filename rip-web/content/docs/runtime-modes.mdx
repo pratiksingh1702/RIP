@@ -1,0 +1,51 @@
+---
+title: "Runtime Modes (Local / Auto / Server)"
+description: "Understand how RIP operates in Local Mode, Auto-Probing Mode, and full Server Mode."
+order: 4
+category: "Getting Started"
+---
+
+# Runtime Modes
+
+RIP provides three flexible operating modes designed to fit everything from individual offline laptops to multi-tenant cloud deployments.
+
+```
+┌─────────────────┐      ┌─────────────────┐      ┌─────────────────┐
+│   LOCAL MODE    │      │    AUTO MODE    │      │   SERVER MODE   │
+│  (100% Offline) │      │  (Smart Probe)  │      │  (Team & APIs)  │
+├─────────────────┤      ├─────────────────┤      ├─────────────────┤
+│ • Zero Docker   │      │ • Probes ports  │      │ • Neo4j + Qdrant│
+│ • SQLite AST    │      │ • Uses Postgres │      │ • Postgres 5433 │
+│ • Local JSON    │      │   if available  │      │ • REST & WS     │
+│ • CLI & MCP     │      │ • Fallback to   │      │ • Flutter APK   │
+│   direct stdio  │      │   local if not  │      │ • Multi-tenant  │
+└─────────────────┘      └─────────────────┘      └─────────────────┘
+```
+
+---
+
+## 1. Local Mode (`--mode local`)
+* **Default behavior:** Zero background servers, zero Docker containers, zero network requests.
+* **Storage:** Embedded SQLite database located in `.repo-intel/graph.db` and JSON index files.
+* **Best for:** Individual developers, air-gapped security environments, and fast local CLI function tracing.
+
+```bash
+repo index . --mode local
+```
+
+---
+
+## 2. Auto Mode (`--mode auto`)
+* **Smart probing:** When you run `repo init` or `repo index`, RIP automatically probes default service ports (`7474`, `6333`, `5433`, `6379`).
+* **Dynamic upgrade:** If Neo4j, Qdrant, or Postgres are running, RIP connects and leverages accelerated vector search and graph queries. If unavailable, it falls back gracefully to Local Mode without errors.
+
+---
+
+## 3. Server Mode (`--mode server`)
+* **Full capabilities:** Launches the FastAPI backend with RESTful API routes, real-time WebSockets, Context Gateway orchestration, and the Flutter management client.
+* **Multi-user sharing:** Multiple developers and AI agents can query the same centralized indexed graph with project isolation and session locking.
+
+```bash
+# Launch server
+repo serve --host 0.0.0.0 --port 8000
+```

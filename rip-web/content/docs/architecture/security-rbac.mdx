@@ -1,0 +1,33 @@
+---
+title: "Security & Secret Redaction"
+description: "Entropy-based secret detection, local-first execution, and advisory concurrency locking."
+order: 26
+category: "System Architecture"
+---
+
+# Security & Secret Redaction
+
+RIP is engineered around zero-trust context generation. Code context delivered to LLMs is scrubbed of credentials before transmission.
+
+## 1. Shannon Entropy Secret Detection
+The `PermissionEngine` scans all code lines before returning context to agents. Tokens that exceed Shannon entropy thresholds matching:
+* AWS Access Keys (`AKIA...`)
+* Anthropic & OpenAI API Keys (`sk-ant-...`, `sk-...`)
+* Private RSA / ECDSA certificates
+* Database connection URLs containing passwords
+
+are replaced with sanitized redaction markers:
+`[REDACTED_SECRET: HIGH_ENTROPY_KEY]`
+
+---
+
+## 2. File Path Denylist
+The gateway automatically blocks queries and context extraction targeting:
+* `.env`, `.env.local`, `.env.production`
+* `*.pem`, `*.key`, `id_rsa`, `id_ed25519`
+* Configuration files containing `secrets` or `credentials`
+
+---
+
+## 3. Advisory Concurrency Locking
+Before an agent performs a file mutation, it requests an advisory lock via `POST /gateway/validate`. If another session currently holds a lock on the file, the gateway returns an advisory warning, preventing destructive race conditions.

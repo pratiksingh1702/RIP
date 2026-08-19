@@ -1,0 +1,65 @@
+---
+title: "Project & Key Management"
+description: "CLI commands to manage multi-tenant project workspaces and issue scoped API keys."
+order: 9
+category: "CLI Command Reference"
+---
+
+# Project & Key Management
+
+RIP supports multi-project workspaces, allowing a single server instance to manage hundreds of isolated repositories with scoped API keys.
+
+## `repo projects`
+Lists all registered projects on the server.
+
+```bash
+repo projects list
+```
+
+Output:
+```text
+ID          NAME                BRANCH    SYMBOLS    LAST INDEXED
+proj_01     flutter_music_app   main      1,240      10m ago
+proj_02     payment-backend     master    3,890      1h ago
+proj_03     auth-service        staging   820        4h ago
+```
+
+---
+
+## `repo use`
+Sets the active project context for subsequent CLI queries.
+
+```bash
+repo use <PROJECT_ID_OR_NAME>
+```
+
+---
+
+## `repo api-keys`
+Manages API keys for agents, CI pipelines, and developers.
+
+### Create a New Key
+```bash
+repo api-keys create \
+  --name "Cursor-Agent-Key" \
+  --project-id "proj_01" \
+  --expires-in 30d
+```
+
+Output:
+```text
+✓ Created API Key: rip_live_8f8e2190...
+  Name: Cursor-Agent-Key
+  Scoped Project: proj_01 (flutter_music_app)
+  Expires: 2026-09-19
+```
+
+### List Active Keys
+```bash
+repo api-keys list
+```
+
+### Revoke a Key
+```bash
+repo api-keys revoke <KEY_ID_OR_PREFIX>
+```

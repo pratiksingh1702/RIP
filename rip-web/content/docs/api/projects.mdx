@@ -1,0 +1,54 @@
+---
+title: "Projects & Workspace API"
+description: "Endpoints to list, switch, delete, and inspect registered project repositories."
+order: 13
+category: "REST & WebSocket API"
+---
+
+# Projects & Workspace API
+
+RIP isolates multi-repository indexes using project IDs.
+
+## 1. List All Projects
+`GET /projects`
+
+### Response (200 OK)
+```json
+[
+  {
+    "id": "proj_01",
+    "name": "flutter_music_app_lib",
+    "root_path": "/var/rip/repos/flutter_music_app/lib",
+    "branch": "main",
+    "languages": ["dart"],
+    "total_symbols": 1240,
+    "last_indexed_at": "2026-08-19T10:14:00Z"
+  }
+]
+```
+
+---
+
+## 2. Get Single Project
+`GET /projects/{project_id}`
+
+---
+
+## 3. Set Active User Project
+`POST /user/active-project`
+
+Sets the default project context for API keys that have workspace-wide access.
+
+### Request Body
+```json
+{
+  "project_id": "proj_01"
+}
+```
+
+---
+
+## 4. Delete Project Index
+`DELETE /projects/{project_id}` *(Admin only)*
+
+Removes the project's nodes from Neo4j, vector points from Qdrant, and metadata from PostgreSQL.

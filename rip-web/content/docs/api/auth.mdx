@@ -1,0 +1,115 @@
+---
+title: "API & OAuth Authentication"
+description: "GitHub OAuth flow, Bearer API token authorization, session management, and deep-link callbacks for web and mobile."
+order: 11
+category: "REST & WebSocket API"
+---
+
+# API & OAuth Authentication
+
+RIP supports both **API Key Bearer Authentication** and **One-Tap GitHub / Google OAuth** across the Web Platform, REST API, CLI, and Mobile Apps.
+
+---
+
+## 1. OAuth Architecture for Mobile & Web
+
+```
+Mobile App / Web UI              RIP Server (Port 8000)             GitHub OAuth API
+     │                                     │                               │
+     │── 1. "Sign in with GitHub" ────────→│                               │
+     │                                     │── 2. Redirect to Authorize ──→│
+     │←── 3. Open Browser Auth URL ────────│                               │
+     │                                                                     │
+     │── 4. User Approves Permission ─────────────────────────────────────→│
+     │                                                                     │
+     │←── 5. Browser Callback (code + state) ──────────────────────────────│
+     │                                     │                               │
+     │── 6. POST /auth/exchange (or deep-link)                             │
+     │      riplink://oauth/callback?api_key=...                          │
+     │                                     │── 7. Fetch User Profile ─────→│
+     │                                     │←── 8. User ID & Email ────────│
+     │                                     │                               │
+     │                                     │── 9. Upsert User & Session ──→ PostgreSQL (5433)
+     │←── 10. Return Bearer API Key ───────│
+```
+
+---
+
+## 2. Server OAuth Endpoints
+
+### List Available Providers
+`GET /auth/providers`
+
+```json
+{
+  "github": { "enabled": true, "name": "GitHub" },
+  "google": { "enabled": true, "name": "Google" }
+}
+```
+
+### Initiate OAuth Login
+`GET /auth/{provider}/login?redirect_uri={redirect_uri}`
+
+Generates CSRF state and returns the provider authorization URL:
+
+```json
+{
+  "provider": "github",
+  "url": "https://github.com/login/oauth/authorize?client_id=...&redirect_uri=...&scope=user:email&state=rip_auth_8f8e"
+}
+```
+
+### Exchange OAuth Code for API Key
+`POST /auth/exchange`
+
+```json
+{
+  "provider": "github",
+  "code": "7c8e9f2a...",
+  "redirect_uri": "riplink://oauth/callback",
+  "device_info": "Pixel 8 Pro (Android 14)"
+}
+```
+
+#### Response (200 OK)
+```json
+{
+  "api_key": "rip_live_8f8e2190abc456...",
+  "user": {
+    "id": "usr_99482",
+    "display_name": "pratiksingh1702",
+    "email": "pratik@example.com",
+    "avatar_url": "https://avatars.githubusercontent.com/u/...",
+    "auth_type": "github"
+  }
+}
+```
+
+---
+
+## 3. Bearer Token Header Authentication
+
+All protected REST and WebSocket routes require the issued API key passed in the `Authorization` header:
+
+```http
+Authorization: Bearer rip_live_8f8e2190abc456...
+```
+
+---
+
+## 4. Roles & Access Scopes
+
+| Role | Permissions |
+|---|---|
+| `guest` | Read-only symbol searches and AST graph traces |
+| `developer` | Context Gateway execution, session locking, and project indexing |
+| `admin` | API key generation, user management, and worker configuration |
+
+---
+
+## 5. Web Platform Authentication (`/login`)
+
+The Web Platform uses **NextAuth (Auth.js v5)** with GitHub OAuth. When logging in:
+1. Navigates to `/login` and initiates GitHub OAuth.
+2. Automatically upserts the contributor profile in the PostgreSQL `web` schema on port `5433`.
+3. Grants access to `/dashboard` and personal PR reward tracking.

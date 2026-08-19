@@ -1,0 +1,39 @@
+---
+title: "Multi-Tenant Project Isolation"
+description: "How RIP partitions vector embeddings, AST graphs, and session locks across projects."
+order: 25
+category: "System Architecture"
+---
+
+# Multi-Tenant Project Isolation
+
+In team environments where multiple private repositories are indexed on a single RIP server, strong isolation guarantees are enforced at every storage layer.
+
+## 1. Vector Space Isolation (Qdrant)
+Every code embedding stored in Qdrant is tagged with a mandatory `project_id` payload filter:
+
+```json
+{
+  "filter": {
+    "must": [
+      { "key": "project_id", "match": { "value": "proj_99482" } }
+    ]
+  }
+}
+```
+Queries originating from Project A cannot match or retrieve vectors belonging to Project B.
+
+---
+
+## 2. Graph Node Isolation (Neo4j)
+All AST nodes (Files, Classes, Functions, Variables) and relationship edges carry a `project_id` property:
+
+```cypher
+MATCH (f:Function {project_id: $project_id})-[:CALLS]->(target)
+RETURN target
+```
+
+---
+
+## 3. Session & Concurrency Isolation (PostgreSQL)
+Locks and active sessions are strictly scoped to `(project_id, file_path)`. An agent editing `auth.py` in Project A does not lock `auth.py` in Project B.

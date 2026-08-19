@@ -1,0 +1,41 @@
+---
+title: "System Architecture & Security"
+description: "Detailed system design, Tree-Sitter grammars, database schema, and RBAC security model."
+order: 9
+---
+
+# System Architecture & Security
+
+RIP is engineered as a multi-tier platform combining native syntax parsing with an asynchronous Context Gateway backend.
+
+## Architectural Layers
+
+```
+Layer 1: Source & Parser Layer
+├── Tree-Sitter Grammar Parsers (C/Rust FFI)
+├── Incremental Diff Watcher (File System Events)
+└── AST Symbol Extractor
+
+Layer 2: Storage & Index Layer
+├── PostgreSQL (Relational schema for Sessions, Roles, Locks, Contributions)
+├── SQLite / Vector Store (Local fast symbol lookup)
+└── Call Graph Adjacency Matrix
+
+Layer 3: Gateway & Security Layer
+├── FastAPI / Asynchronous Engine
+├── 7-Stage Context Gateway Pipeline
+├── Conflict Detector (Session locking)
+└── RBAC Redaction Engine
+
+Layer 4: Client & Interop Layer
+├── Model Context Protocol (MCP) Server
+├── VS Code Extension
+├── Next.js Web Platform (Docs, Playground, Contributor Ledger)
+└── Flutter Desktop/Mobile App
+```
+
+## Security & RBAC Model
+
+1. **Local-First Execution:** Repository code is parsed locally or within your private VPC. Source files are never sent to third-party indexers.
+2. **Credential Redaction:** The `PermissionEngine` automatically identifies and redacts secrets (`.env`, private keys, bearer tokens) matching entropy thresholds before context leaves the gateway.
+3. **Session Concurrency Guards:** Advisory symbol locking prevents race conditions when multiple agentic workflows operate simultaneously on shared files.

@@ -1,0 +1,61 @@
+---
+title: "Model Context Protocol (MCP)"
+description: "Zero-config integration for Claude Code, Cursor, Windsurf, and Claude Desktop using MCP."
+order: 23
+category: "Client Integrations"
+---
+
+# Model Context Protocol (MCP)
+
+RIP provides native support for Anthropic's **Model Context Protocol (MCP)**, exposing your repository's AST knowledge graph and Context Gateway directly to agentic environments.
+
+## MCP Tools Registered by RIP
+
+When connected, RIP equips the AI agent with the following structured tools:
+
+| MCP Tool | Description |
+|---|---|
+| `repo_search` | Performs hybrid semantic + AST symbol searches |
+| `repo_trace` | Resolves caller-callee call graphs up to $N$ hops |
+| `repo_impact` | Returns blast-radius and affected downstream files |
+| `repo_explain` | Extracts code patterns and definitions without LLM tokens |
+| `get_context` | Runs the full 7-stage Context Gateway pipeline |
+| `validate_change` | Checks advisory file locks before the agent writes code |
+
+---
+
+## Configuration
+
+### 1. Cursor & Windsurf
+Add RIP to your workspace's MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "rip": {
+      "command": "repo",
+      "args": ["mcp", "--stdio"],
+      "env": {
+        "DATABASE_URL": "postgresql://repo_intel:repo_intel@localhost:5433/repo_intel?schema=public"
+      }
+    }
+  }
+}
+```
+
+### 2. Claude Desktop (`claude_desktop_config.json`)
+```json
+{
+  "mcpServers": {
+    "rip-context-gateway": {
+      "command": "repo",
+      "args": ["mcp", "--stdio"]
+    }
+  }
+}
+```
+
+### 3. Claude Code / Terminal Agent
+```bash
+claude mcp add rip -- repo mcp --stdio
+```

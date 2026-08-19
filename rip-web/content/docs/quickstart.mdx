@@ -1,0 +1,87 @@
+---
+title: "Quickstart Guide"
+description: "Index your first repository and run AST graph queries in under 60 seconds."
+order: 2
+category: "Getting Started"
+---
+
+# Quickstart Guide
+
+Get RIP installed, initialize a repository, and run your first AST graph queries in 60 seconds.
+
+## 1. Installation
+
+Install the CLI via Python `pip`:
+
+```bash
+pip install repo-intelligence==0.1.0
+```
+
+Verify your installation:
+
+```bash
+repo --version
+# Output: RIP v0.1.0 (Tree-Sitter AST & Context Gateway)
+```
+
+---
+
+## 2. Initialize a Repository
+
+Navigate to any codebase and initialize the local configuration:
+
+```bash
+cd /path/to/my-project
+repo init .
+```
+
+This creates `.repo-intel.json` in your project root, configuring:
+* Included & excluded file paths (`node_modules`, `.git`, `build`, `dist` are automatically excluded).
+* Tree-Sitter syntax parsers for detected languages.
+* Default token budget limits for the Context Gateway.
+
+---
+
+## 3. Build the AST Knowledge Graph
+
+Run `repo index` to parse and map all codebase symbols:
+
+```bash
+repo index .
+```
+
+Example Output:
+```text
+[RIP] Scanning repository... 142 source files detected.
+[RIP] Parsing AST nodes with Tree-Sitter...
+  ✓ TypeScript (84 files, 1,240 symbols)
+  ✓ Python (38 files, 490 symbols)
+  ✓ Rust (20 files, 310 symbols)
+[RIP] Building call graph and reference matrix...
+[RIP] Indexed 2,040 symbols in 840ms. Graph ready at .repo-intel/graph.db
+```
+
+---
+
+## 4. Run Queries & Traces
+
+### Trace Function Call Chains
+Find all callers and callees of a function:
+
+```bash
+repo trace "verify_api_key" --depth 2
+```
+
+### Analyze Modification Impact
+Check blast-radius before modifying a critical symbol:
+
+```bash
+repo impact "PaymentService.charge"
+```
+
+### Query the Context Gateway
+Pass a natural language instruction to get token-budgeted, conflict-safe code context:
+
+```bash
+repo query "Refactor error handling in server/app.py"
+```

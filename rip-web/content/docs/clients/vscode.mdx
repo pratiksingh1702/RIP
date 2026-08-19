@@ -1,0 +1,53 @@
+---
+title: "VS Code Extension"
+description: "Install, configure, and use the RIP extension for Visual Studio Code."
+order: 21
+category: "Client Integrations"
+---
+
+# VS Code Extension
+
+The official **RIP Extension for Visual Studio Code** brings real-time AST symbol search, file lock visualizations, and Context Gateway chat directly into your editor sidebar.
+
+## Installation
+
+### From VS Code Marketplace
+1. Open VS Code.
+2. Press `Ctrl+Shift+X` (or `Cmd+Shift+X` on macOS).
+3. Search for **RIP — Repository Intelligence Platform**.
+4. Click **Install**.
+
+### From Command Line
+```bash
+code --install-extension rip-intelligence.rip-vscode
+```
+
+---
+
+## Configuration Settings
+
+In your `settings.json`:
+
+```json
+{
+  "rip.serverUrl": "http://localhost:8000",
+  "rip.apiKey": "rip_live_8f8e...",
+  "rip.autoIndexOnSave": true,
+  "rip.enableConflictWarnings": true,
+  "rip.defaultTokenBudget": 12000
+}
+```
+
+---
+
+## Core Features & Workflows
+
+### 1. Interactive Sidebar Chat
+Ask questions about your codebase, trace function callers, or plan refactors without leaving your editor.
+
+### 2. Gutter Lock Indicators
+Visual icons appear in the gutter alongside lines actively modified by concurrent AI agents or team members, preventing accidental merge conflicts.
+
+### 3. Right-Click AST Actions
+* **Trace Callers & Callees:** Instantly jump to all call sites across the project.
+* **Analyze Modification Blast Radius:** View downstream risk before deleting or changing a function signature.

@@ -1,0 +1,84 @@
+---
+title: "Flutter Mobile & Desktop App"
+description: "How to use the cross-platform Flutter application with GitHub OAuth, remote Git indexing, and slash commands."
+order: 22
+category: "Client Integrations"
+---
+
+# Flutter Mobile & Desktop App
+
+The **RIP Management Client** is a high-performance, cross-platform app built with Flutter. It allows developers to monitor multiple repository indexes, launch remote Git clone jobs, inspect active agent session locks, and query the Context Gateway on mobile or desktop.
+
+## Installation & Downloads
+
+* **Android APK:** Download prebuilt APKs from [GitHub Releases](https://github.com/pratiksingh1702/RIP/releases/latest).
+* **Desktop Binaries:** Native builds for Windows (.exe), macOS (.dmg / .app), and Linux (.AppImage).
+
+### Build from Source
+```bash
+cd rip_app
+flutter pub get
+flutter run -d windows # or macos / linux / chrome / android
+```
+
+---
+
+## One-Tap GitHub OAuth Sign-In
+
+Instead of typing API keys manually, the mobile app supports **One-Tap GitHub OAuth**:
+
+```
+┌──────────────────────────────────────────────┐
+│  Welcome to RIP                              │
+│                                              │
+│  Server URL:                                 │
+│  ┌──────────────────────────────────────────┐│
+│  │ http://192.168.1.50:8000                 ││
+│  └──────────────────────────────────────────┘│
+│  [Test Connection]                           │
+│                                              │
+│  ────────── Sign In ──────────               │
+│                                              │
+│  ┌──────────────────────────────────────────┐│
+│  │ 🐙 Continue with GitHub                  ││
+│  └──────────────────────────────────────────┘│
+│  ┌──────────────────────────────────────────┐│
+│  │ 🇬 Continue with Google                  ││
+│  └──────────────────────────────────────────┘│
+│                                              │
+│  ────────── or ──────────                    │
+│  [Enter API Key Manually]                    │
+└──────────────────────────────────────────────┘
+```
+
+### How the Mobile OAuth Flow Works
+1. User taps **"Continue with GitHub"**.
+2. The app calls `GET /auth/github/login` and opens the browser authentication view.
+3. User approves access on GitHub.
+4. The server exchanges the authorization code, issues a persistent API key, and redirects to the custom deep link: `riplink://oauth/callback?api_key=rip_live_...`.
+5. The Flutter app stores the API key in secure device storage (`flutter_secure_storage`) and automatically navigates to the chat workspace.
+
+---
+
+## Mobile Slash Commands
+
+In the mobile chat interface, you can control repository indexing and project switching directly via slash commands:
+
+| Command | Description | Example |
+|---|---|---|
+| `/index <url>` | Clone & index a remote GitHub repository | `/index https://github.com/org/repo.git --subdir lib` |
+| `/projects` | List all indexed repositories on the server | `/projects` |
+| `/use <id>` | Switch the active project context | `/use proj_01` |
+| `/trace <symbol>` | Trace symbol callers & callees | `/trace PaymentService.charge` |
+| `/impact <symbol>` | Check blast radius and affected callers | `/impact PaymentService.charge` |
+| `/explain <topic>` | Explain architecture or logic flows | `/explain "How does retry logic work?"` |
+
+---
+
+## Real-Time Progress Tracking
+
+When you trigger a remote Git clone from the Flutter app, the app connects to `WS /ws/jobs` to stream:
+* **Clone Progress:** Git bytes downloaded and unpacked.
+* **Syntax Parsing:** Tree-Sitter AST nodes visited.
+* **Vector Embeddings:** Embeddings written to Qdrant.
+* **Error Diagnostics:** Instant notifications if a repository URL requires private SSH keys.

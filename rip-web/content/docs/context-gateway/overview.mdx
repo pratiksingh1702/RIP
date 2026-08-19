@@ -1,0 +1,47 @@
+---
+title: "7-Stage Pipeline Overview"
+description: "High-level overview of the 7 engines that decide exactly what code context an AI agent sees."
+order: 17
+category: "Context Gateway Deep-Dive"
+---
+
+# 7-Stage Pipeline Overview
+
+The **Context Gateway** is the heart of RIP. When an autonomous AI coding agent works inside a repository, the Context Gateway acts as an intelligent firewall, optimizer, and traffic controller.
+
+```
+Agent Prompt
+     │
+     ▼
+[Step 1: ClassifierEngine] ──> Identifies REFACTOR, BUG_FIX, or EXPLORATION
+     │
+     ▼
+[Step 2: SessionStore] ──────> Generates PostgreSQL session entity & symbol tracker
+     │
+     ▼
+[Step 3: PlannerEngine] ─────> Calculates dynamic token budget (e.g. 12k ceiling)
+     │
+     ▼
+[Step 4: ExecutorEngine] ────> Concurrently queries Tree-Sitter AST & Git metadata
+     │
+     ▼
+[Step 5: ConflictDetector] ──> Advisory file/symbol lock checks against other sessions
+     │
+     ▼
+[Step 6: RankerEngine] ──────> Deduplicates definitions & compresses AST syntax
+     │
+     ▼
+[Step 7: PermissionEngine] ──> Redacts unauthorized directories & environment secrets
+     │
+     ▼
+Structured, Safe Context ────> Delivered to LLM Agent (Claude, Cursor, Windsurf)
+```
+
+---
+
+## The 4 Guarantees of the Gateway
+
+1. **Token Budget Guarantee:** An agent will never receive a prompt payload that overflows its context window or wastes tokens on irrelevant files.
+2. **Deterministic Graph Accuracy:** The context contains real syntax trees and caller-callee paths verified by Tree-Sitter.
+3. **Multi-Agent Concurrency Safety:** Detects overlapping edits before agents write code to disk.
+4. **Zero Secret Leakage:** Automatically masks API keys, `.env` values, and private tokens before payloads leave the gateway.

@@ -1,0 +1,28 @@
+---
+title: "Feature Pods & Custom Agents"
+description: "How RIP orchestrates multi-agent Feature Pods, Supervisor engines, and dynamic DAG workflows."
+order: 20
+category: "Context Gateway Deep-Dive"
+---
+
+# Feature Pods & Custom Agents
+
+RIP goes beyond single-turn queries by providing **Feature Pods** — isolated agent execution workspaces with custom supervisor workflows.
+
+## What is a Feature Pod?
+
+A **Feature Pod** is a scoped workspace dedicated to a specific development objective (e.g. *"Migrate database from SQLite to PostgreSQL"* or *"Refactor Auth Middleware to JWT"*).
+
+Each Pod manages:
+1. **Target Context Scope:** Scoped AST subtrees and relevant files.
+2. **Dedicated Pod Thread Messages:** Full conversation history and reasoning traces.
+3. **Session Symbol Locks:** Prevents other team pods from mutating overlapping code.
+
+---
+
+## The SupervisorEngine
+
+The **SupervisorEngine** coordinates multiple specialized agent personas within a pod:
+* **Architecture Planner:** Analyzes AST impact and formulates the implementation plan.
+* **Code Synthesizer:** Generates code edits respecting style guidelines.
+* **Security & Lock Auditor:** Validates changes against the Conflict Detector and Permission Engine.

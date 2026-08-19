@@ -1,0 +1,64 @@
+---
+title: "Core Engines & Pipeline Stages"
+description: "Comprehensive breakdown of ClassifierEngine, SessionStore, PlannerEngine, ExecutorEngine, ConflictDetector, RankerEngine, and PermissionEngine."
+order: 18
+category: "Context Gateway Deep-Dive"
+---
+
+# Core Engines & Pipeline Stages
+
+Deep architectural breakdown of each engine executing in the 7-stage pipeline.
+
+---
+
+## 1. ClassifierEngine
+Analyzes the natural language prompt or code instruction to categorize:
+* **Intent Type:** `REFACTOR`, `BUG_FIX`, `EXPLORATION`, `SECURITY_AUDIT`, `FEATURE_IMPLEMENTATION`.
+* **Scope Severity:** Single-file tweak vs repository-wide architecture shift.
+* **Graph Traversal Strategy:** BFS caller search for refactoring vs semantic vector similarity for exploration.
+
+---
+
+## 2. SessionStore
+Backed by PostgreSQL 16 on port `5433`:
+* Generates persistent session IDs (`#sess_xxxxx`).
+* Records every AST symbol visited, modified, or generated across multi-turn agent conversations.
+* Prevents context drift in long-running agent tasks.
+
+---
+
+## 3. PlannerEngine
+Constructs an optimal token budget partition:
+* **AST Symbol Bodies:** 50–65% of budget.
+* **Git Diffs & Blame Context:** 15–20% of budget.
+* **Caller/Callee Dependency Signatures:** 10–15% of budget.
+* **Reserve Buffer:** 10% safety margin.
+
+---
+
+## 4. ExecutorEngine
+Fires concurrent `asyncio` query tasks across:
+* Tree-Sitter AST Call Graph (Neo4j / SQLite).
+* Code Embedding Vectors (Qdrant).
+* Git commit history and tracked branch metadata.
+
+---
+
+## 5. ConflictDetector (Advisory File Locking)
+Cross-references target file paths and symbol names against active developer sessions:
+* Emits a warning if Session A is editing `auth.ts` while Session B attempts to refactor the same lines.
+* Prevents race conditions and overwritten code in multi-agent environments.
+
+---
+
+## 6. RankerEngine (Context Compression)
+Applies AST compression algorithms:
+* Strips redundant boilerplate while preserving type interfaces and method signatures.
+* Achieves up to **60× token reduction** compared to pasting raw unparsed files into LLM prompts.
+
+---
+
+## 7. PermissionEngine (RBAC & Redaction)
+Evaluates role permissions (`guest`, `developer`, `admin`):
+* Masks high-entropy secret keys (`AKIA...`, `sk-ant-...`, JWTs).
+* Redacts `.env` files, production certificates, and restricted directories.

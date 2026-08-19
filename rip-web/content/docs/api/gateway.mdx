@@ -1,0 +1,73 @@
+---
+title: "Context Gateway REST API"
+description: "Endpoints to submit agent instructions, check session locks, and validate file mutations."
+order: 15
+category: "REST & WebSocket API"
+---
+
+# Context Gateway REST API
+
+The Context Gateway is the primary interface for autonomous AI coding agents.
+
+## 1. Execute 7-Stage Pipeline
+`POST /gateway/context`
+
+Submits an instruction prompt to the 7-stage pipeline and returns safe, compressed, ranked AST context.
+
+### Request Body
+```json
+{
+  "prompt": "Refactor error handler in server/app.py",
+  "max_tokens": 12000,
+  "session_id": "sess_99482",
+  "role": "developer"
+}
+```
+
+### Response (200 OK)
+```json
+{
+  "session_id": "sess_99482",
+  "intent": "REFACTOR",
+  "token_budget": {
+    "allocated": 8420,
+    "max": 12000,
+    "compression_rate": 0.58
+  },
+  "locked_files": ["server/app.py"],
+  "ranked_symbols": [
+    {
+      "name": "envelope_errors",
+      "kind": "function",
+      "file": "server/middleware/errors.py",
+      "lines": [10, 42],
+      "score": 0.98
+    }
+  ],
+  "context_text": "..."
+}
+```
+
+---
+
+## 2. Validate Mutation / Lock Check
+`POST /gateway/validate`
+
+Checks whether modifying a set of files conflicts with active human developers or other AI agents.
+
+### Request Body
+```json
+{
+  "files": ["server/app.py", "server/routers/auth.py"],
+  "session_id": "sess_99482"
+}
+```
+
+### Response (200 OK)
+```json
+{
+  "valid": true,
+  "conflicts": [],
+  "locks_acquired": ["server/app.py", "server/routers/auth.py"]
+}
+```

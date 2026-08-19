@@ -1,0 +1,56 @@
+---
+title: "Server & Maintenance"
+description: "Commands to launch the server, verify health, inspect database tables, and run diagnostic doctor checks."
+order: 10
+category: "CLI Command Reference"
+---
+
+# Server & Maintenance
+
+Commands for maintaining RIP server runtimes, databases, and configuration diagnostics.
+
+## `repo serve`
+Launches the FastAPI HTTP REST and WebSocket server.
+
+```bash
+repo serve [--host 0.0.0.0] [--port 8000] [--reload]
+```
+
+### Options
+* `--host`: Interface bind address (default `0.0.0.0`).
+* `--port`: Port number (default `8000`).
+* `--reload`: Enable hot-reloading for development.
+
+---
+
+## `repo doctor`
+Runs health diagnostic checks across all local dependencies:
+* Verifies Tree-Sitter grammar parsers are compiled and loadable.
+* Checks PostgreSQL connection on port `5433`.
+* Checks Neo4j bolt connection on port `7687`.
+* Checks Qdrant vector collection on port `6333`.
+* Checks Redis latency on port `6379`.
+
+```bash
+repo doctor
+```
+
+Example Output:
+```text
+[RIP Doctor] Diagnostic Check:
+  ✓ Tree-Sitter Parsers: Python, TypeScript, Rust, Go, Java, Dart (OK)
+  ✓ PostgreSQL (localhost:5433): Connected (32 active tables)
+  ✓ Neo4j (localhost:7687): Connected (Bolt v5.0)
+  ✓ Qdrant (localhost:6333): Connected (Collection: rip_code_vectors)
+  ✓ Redis (localhost:6379): Connected (Ping 1.2ms)
+All systems healthy.
+```
+
+---
+
+## `repo config`
+Displays effective configuration merged from `.repo-intel.json` and environment variables.
+
+```bash
+repo config
+```

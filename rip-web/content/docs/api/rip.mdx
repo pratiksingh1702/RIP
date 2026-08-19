@@ -1,0 +1,102 @@
+---
+title: "Core Intelligence Endpoints"
+description: "REST API specifications for indexing, AST searches, function tracing, and impact analysis."
+order: 12
+category: "REST & WebSocket API"
+---
+
+# Core Intelligence Endpoints
+
+Base URL: `http://localhost:8000`
+
+---
+
+## 1. Trigger Repository Indexing
+`POST /index`
+
+Triggers an asynchronous indexing job.
+
+### Request Body
+```json
+{
+  "path": "/path/to/project",
+  "project_name": "my-service",
+  "force": false
+}
+```
+
+### Response (202 Accepted)
+```json
+{
+  "job_id": "job_99482",
+  "status": "indexing",
+  "message": "Indexing started. Track progress on /ws/index/job_99482"
+}
+```
+
+---
+
+## 2. Search Symbols & Code
+`POST /search`
+
+### Request Body
+```json
+{
+  "query": "Where is JWT verification handled?",
+  "limit": 10,
+  "project_id": "proj_01"
+}
+```
+
+### Response (200 OK)
+```json
+{
+  "results": [
+    {
+      "symbol": "verify_api_key",
+      "kind": "function",
+      "file": "server/middleware/auth.py",
+      "lines": [18, 45],
+      "score": 0.94
+    }
+  ]
+}
+```
+
+---
+
+## 3. Trace Function Call Chain
+`POST /trace`
+
+### Request Body
+```json
+{
+  "symbol": "verify_api_key",
+  "depth": 2,
+  "direction": "both"
+}
+```
+
+---
+
+## 4. Compute Impact Analysis
+`POST /impact`
+
+### Request Body
+```json
+{
+  "symbol": "PaymentService.charge"
+}
+```
+
+### Response (200 OK)
+```json
+{
+  "symbol": "PaymentService.charge",
+  "risk_level": "HIGH",
+  "affected_callers": [
+    { "name": "CheckoutController.processOrder", "file": "src/controllers/checkout.ts" },
+    { "name": "InvoiceWorker.generateReceipt", "file": "src/workers/invoice.ts" }
+  ]
+}
+```

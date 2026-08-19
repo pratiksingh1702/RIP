@@ -1,0 +1,47 @@
+---
+title: "API Key Management"
+description: "Endpoints to generate, inspect, and revoke scoped API access keys."
+order: 14
+category: "REST & WebSocket API"
+---
+
+# API Key Management
+
+Admin endpoints to provision keys for agents, developers, and continuous integration pipelines.
+
+## 1. Create API Key
+`POST /api-keys` *(Admin only)*
+
+### Request Body
+```json
+{
+  "name": "Cursor-AI-Key",
+  "role": "developer",
+  "project_id": "proj_01",
+  "expires_in_days": 90
+}
+```
+
+### Response (201 Created)
+```json
+{
+  "id": "key_9941",
+  "name": "Cursor-AI-Key",
+  "key": "rip_live_8f8e2190abc456...",
+  "prefix": "rip_live_8f8e",
+  "role": "developer",
+  "project_id": "proj_01",
+  "expires_at": "2026-11-17T10:00:00Z"
+}
+```
+> **Important:** The full raw key string is returned only once upon creation. Store it securely.
+
+---
+
+## 2. List API Keys
+`GET /api-keys` *(Admin only)*
+
+---
+
+## 3. Revoke API Key
+`DELETE /api-keys/{key_id}` *(Admin only)*

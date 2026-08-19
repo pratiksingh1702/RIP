@@ -1,0 +1,82 @@
+---
+title: "Indexing & Remote Git"
+description: "Commands to scan, parse, index local directories, and clone remote GitHub repositories."
+order: 7
+category: "CLI Command Reference"
+---
+
+# Indexing & Remote Git
+
+Commands for parsing local directories and cloning remote Git repositories with subfolder isolation.
+
+## `repo init`
+Initializes a repository and creates `.repo-intel.json`.
+
+```bash
+repo init [PATH] [--name PROJECT_NAME] [--languages LANGS]
+```
+
+### Options
+* `PATH`: Root directory of the repository (defaults to `.`).
+* `--name`: Human-readable identifier for the project workspace.
+* `--languages`: Comma-separated language list (e.g. `python,typescript,rust,dart`).
+
+---
+
+## `repo index`
+Parses all non-ignored source files with Tree-Sitter and constructs the AST knowledge graph.
+
+```bash
+repo index [PATH] [--force] [--concurrency NUM]
+```
+
+### Options
+* `--force`: Force a complete rebuild of the AST graph, ignoring incremental cache.
+* `--concurrency`: Number of concurrent parsing worker threads (defaults to CPU core count).
+
+---
+
+## `repo status`
+Displays indexing status, number of tracked files, total indexed symbols, and active session locks.
+
+```bash
+repo status
+```
+
+Example Output:
+```text
+[RIP Status] Project: flutter_music_app (ID: proj_8831)
+  Mode: Server (PostgreSQL + Neo4j + Qdrant)
+  Indexed Files: 142
+  Total Symbols: 2,040 nodes
+  Total Edges: 8,420 call/import relationships
+  Active Sessions: 1 (#sess_99482)
+  Last Indexed: 2 minutes ago
+```
+
+---
+
+## `repo git-index` (Remote Git Indexing)
+Clones a remote repository, isolates it in `.repo-intel/remote-repos/`, and indexes only the specified subfolder.
+
+```bash
+repo git-index <GIT_URL> \
+  --folder-name <CLONE_DIR> \
+  --project-name <PROJECT_NAME> \
+  --subdir <SUBDIRECTORY> \
+  --branch <BRANCH_NAME>
+```
+
+### Example
+For a Flutter app where you only want to index the `lib/` directory:
+
+```bash
+repo git-index https://github.com/pratiksingh1702/flutter_music_app.git \
+  --folder-name flutter_music_app_lib \
+  --project-name flutter_music_app_lib \
+  --subdir lib \
+  --branch main
+```
+
+#### Why Subfolder Targeting Matters
+Targeting `lib/` prevents build scaffolding, Gradle caches, iOS Xcode pods, and Android manifest XMLs from polluting the AST graph, leaving a clean, highly accurate Dart symbol graph.
