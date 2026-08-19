@@ -1,20 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#111115" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Outer Architectural Chevron Silhouette -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <!-- Outer Angular Delta Silhouette -->
   <path
-    d="M 50 14 L 84 56 L 68 86 L 54 86 L 64 68 L 50 48 L 36 68 L 22 86 L 16 78 L 50 14 Z"
+    d="M 50 12 L 88 64 L 72 88 L 56 88 L 64 74 L 50 52 L 36 74 L 20 88 L 12 76 Z"
     fill="#111115"
-    stroke="none"
   />
-  <!-- Negative Space Inner Architectural Carve -->
+  <!-- Negative Space Inner Carve -->
   <path
-    d="M 50 32 L 68 56 L 58 72 L 50 60 L 42 72 L 32 56 Z"
+    d="M 50 30 L 70 58 L 58 76 L 50 64 L 42 76 L 30 58 Z"
     fill="#FFFFFF"
-    stroke="none"
   />
-  <!-- Central Structural Loop Accent -->
+  <!-- Central Structural Geometric Loop -->
   <path
-    d="M 50 38 L 60 52 L 40 52 Z"
+    d="M 50 38 L 62 54 L 38 54 Z"
     fill="#111115"
-    stroke="none"
   />
 </svg>
