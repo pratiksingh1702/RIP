@@ -93,7 +93,7 @@ export default async function ContributePage() {
     {
       num: "03",
       title: "Receive Profit Share",
-      desc: "When RIP generates net commercial profit, up to 50% is pooled and distributed proportionally to all active point holders.",
+      desc: "When Pyrion generates profit, 30% to 50% is pooled and distributed proportionally to all active point holders based on their contribution share.",
       icon: Coins,
     },
   ];
@@ -105,10 +105,10 @@ export default async function ContributePage() {
         <div className="max-w-3xl mb-12">
           <Eyebrow tag="01 · profit-share" label="Contributor Revenue Share Program" />
           <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl text-ink font-normal tracking-tight mb-6">
-            Build RIP with us. Share in the platform profit.
+            Build Pyrion with us. Share in 30% to 50% of platform profit.
           </h1>
           <p className="text-base sm:text-lg text-ink-muted leading-relaxed mb-8">
-            We allocate up to 50% of platform net operating profits directly to open-source contributors. No equity illusions, no vague promises — transparent, database-backed point accounting for every merged PR.
+            We allocate <strong>30% to 50% of platform net operating profits</strong> directly to open-source contributors. Every contribution you make today earns verified points on a rolling 12-month ledger, entitling you to proportional payouts whenever the platform earns profit.
           </p>
 
           <div className="flex flex-wrap items-center gap-4">
