@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api/rip_client.dart';
+import '../../utils/logger.dart';
 import '../providers/connection_provider.dart';
 import '../providers/gateway_provider.dart';
 import '../providers/pod_provider.dart';
@@ -70,7 +71,8 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
         ref.invalidate(podThreadProvider(widget.podId));
       }
       Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
-    } catch (e) {
+    } catch (e, stack) {
+      RipLogger.error('Error sending message', tag: 'PodDetailScreenScratch', error: e, stackTrace: stack);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),

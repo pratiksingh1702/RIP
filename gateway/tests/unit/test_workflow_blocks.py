@@ -32,6 +32,16 @@ class _Session:
     async def commit(self):
         return None
 
+    async def execute(self, statement):
+        class _Result:
+            def scalars(self):
+                return self
+
+            def all(self):
+                return []
+
+        return _Result()
+
 
 def _session_factory():
     return _Session()
@@ -61,17 +71,29 @@ async def test_event_bus_publish_subscribe_order(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_context_retrieve_block_matches_direct_pipeline(monkeypatch):
-    expected = {"context": [{"text": "same"}], "intent": "explain", "domain": "code"}
+    expected = {
+        "context": [],
+        "intent": "explain",
+        "domain": "code",
+        "session_id": "s1",
+        "tokens_used": 0,
+    }
 
     class Pipeline:
-        async def run(self, **kwargs):
-            return expected
+        async def get_context(self, **kwargs):
+            return SimpleNamespace(
+                context=[],
+                intent="explain",
+                domain="code",
+                session_id="s1",
+                tokens_used=0,
+            )
 
     import gateway.core.blocks.context_retrieve as context_module
 
     monkeypatch.setattr(context_module, "get_context_pipeline", lambda: Pipeline())
     result = await ContextRetrieveBlock().run(
-        SimpleNamespace(session_id="s1", project_id="p1", user_id="u1"),
+        SimpleNamespace(session_id="s1", project_id="p1", user_id="u1", workflow_run_id="r1"),
         {"query": "explain auth"},
         {},
     )

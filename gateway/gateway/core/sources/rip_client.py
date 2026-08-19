@@ -82,6 +82,12 @@ class RIPSource(BaseSource):
                     query_params,
                 )
                 
+            try:
+                from gateway.core.tokenizer.counter import get_token_counter
+                token_count = get_token_counter().count(result)
+            except Exception:
+                token_count = len(result.split())
+
             latency_ms = int((time.time() - start_time) * 1000)
             response_obj = SourceResponse(
                 source="rip",
@@ -93,7 +99,7 @@ class RIPSource(BaseSource):
                     "fallback_attempts": attempts,
                     "files": self._extract_file_paths(result),
                 },
-                token_count=len(result.split()),  # rough estimate
+                token_count=token_count,
                 latency_ms=latency_ms,
                 success=True
             )

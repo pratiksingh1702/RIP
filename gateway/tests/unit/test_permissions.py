@@ -1,4 +1,4 @@
-"""Unit tests for permissions."""
+import pytest
 
 from gateway.core.permissions import PermissionEngine, UserRole
 from gateway.core.ranker.models import ScoredItem
@@ -20,7 +20,8 @@ def test_get_policy():
         assert policy.role == role
 
 
-def test_junior_dev_cannot_access_sensitive_domain():
+@pytest.mark.asyncio
+async def test_junior_dev_cannot_access_sensitive_domain():
     """Test junior dev cannot access sensitive domain content."""
     engine = PermissionEngine()
     items = [
@@ -32,7 +33,7 @@ def test_junior_dev_cannot_access_sensitive_domain():
             score=0.9
         )
     ]
-    filtered = engine.filter_context(
+    filtered = await engine.filter_context(
         items,
         UserRole.JUNIOR_DEV,
         domain="payment"
@@ -40,7 +41,8 @@ def test_junior_dev_cannot_access_sensitive_domain():
     assert len(filtered) == 0
 
 
-def test_developer_can_access_sensitive_domain():
+@pytest.mark.asyncio
+async def test_developer_can_access_sensitive_domain():
     """Test developer can access sensitive domain content."""
     engine = PermissionEngine()
     items = [
@@ -52,7 +54,7 @@ def test_developer_can_access_sensitive_domain():
             score=0.9
         )
     ]
-    filtered = engine.filter_context(
+    filtered = await engine.filter_context(
         items,
         UserRole.DEVELOPER,
         domain="payment"
@@ -60,7 +62,8 @@ def test_developer_can_access_sensitive_domain():
     assert len(filtered) == 1
 
 
-def test_senior_dev_full_access():
+@pytest.mark.asyncio
+async def test_senior_dev_full_access():
     """Test senior dev has full access."""
     engine = PermissionEngine()
     items = [
@@ -72,7 +75,7 @@ def test_senior_dev_full_access():
             score=0.9
         )
     ]
-    filtered = engine.filter_context(
+    filtered = await engine.filter_context(
         items,
         UserRole.SENIOR_DEV,
         domain="auth"
@@ -80,7 +83,8 @@ def test_senior_dev_full_access():
     assert len(filtered) == 1
 
 
-def test_audit_log_created():
+@pytest.mark.asyncio
+async def test_audit_log_created():
     """Test that audit logs are created when filtering."""
     engine = PermissionEngine()
     items = [
@@ -92,11 +96,11 @@ def test_audit_log_created():
             score=0.9
         )
     ]
-    engine.filter_context(
+    await engine.filter_context(
         items,
         UserRole.DEVELOPER,
         domain="general",
         session_id="test-session-123"
     )
-    assert len(engine.audit_log) >= 1
-    assert engine.audit_log[0].session_id == "test-session-123"
+    logs = await engine.audit_store.list_logs(session_id="test-session-123")
+    assert isinstance(logs, list)

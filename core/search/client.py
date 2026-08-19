@@ -156,7 +156,7 @@ class QdrantClientWrapper:
     async def delete(self, filter_: Any) -> int:
         client = await self._get_client()
         if client is None:
-            logger.warning("Qdrant delete skipped: Qdrant is unavailable.")
+            logger.debug("Qdrant delete skipped: Qdrant is unavailable.")
             return 0
         try:
             matched = await client.count(

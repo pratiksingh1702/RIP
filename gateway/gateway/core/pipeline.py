@@ -335,7 +335,13 @@ class GatewayPipeline:
                 )
         except Exception as exc:
             logger.warning("Failed to fetch workspace goals: %s", exc)
-        tokens_used = sum(len((c.content or "").split()) for c in context_items)
+
+        try:
+            from gateway.core.tokenizer.counter import get_token_counter
+            counter = get_token_counter()
+            tokens_used = sum(counter.count(c.content or "") for c in context_items)
+        except Exception:
+            tokens_used = sum(len((c.content or "").split()) for c in context_items)
         pkg = ContextPackage(
             session_id=str(uuid4()),
             intent=decision.reasoning,

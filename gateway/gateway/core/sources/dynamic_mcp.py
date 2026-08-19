@@ -42,13 +42,18 @@ class DynamicMCPSource(BaseSource):
     async def query(self, query_type: str, query_params: dict[str, Any]) -> SourceResponse:
         """Query an MCP server through Gateway-owned transports."""
         start = time.time()
+        target_tool = str(
+            query_params.get("tool_name")
+            or query_params.get("mcp_tool")
+            or self.tool_name
+        ).strip()
         logger.info(
             "Starting dynamic MCP source query",
             source=self.name,
             source_id=self.record.id,
             transport=self.transport,
             endpoint_url=self.endpoint_url,
-            tool_name=self.tool_name,
+            tool_name=target_tool,
             query_type=query_type,
         )
         if not self.enabled:
@@ -57,9 +62,16 @@ class DynamicMCPSource(BaseSource):
         try:
             client = self._client()
             arguments = self._tool_arguments(query_type, query_params)
-            result = await client.call_tool(self.tool_name, arguments)
+            result = await client.call_tool(target_tool, arguments)
             self.available = True
             content = result.content
+
+            try:
+                from gateway.core.tokenizer.counter import get_token_counter
+                token_count = get_token_counter().count(content)
+            except Exception:
+                token_count = len(content.split())
+
             return SourceResponse(
                 source=self.name,
                 query_type=query_type,
@@ -67,11 +79,11 @@ class DynamicMCPSource(BaseSource):
                 metadata={
                     "source_id": self.record.id,
                     "transport": self.transport,
-                    "tool_name": self.tool_name,
+                    "tool_name": target_tool,
                     "domain_hints": self.domain_hints,
                     "raw_result": result.raw_result,
                 },
-                token_count=len(content.split()),
+                token_count=token_count,
                 latency_ms=self._latency(start),
                 success=True,
             )

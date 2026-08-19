@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIP Platform — Complete System &amp; Brand Experience</title>
+<meta name="description" content="Complete master experience for the Repository Intelligence Platform. Features paper-white Signal design, interactive architecture knowledge graph, variable type explorer, icon slot machine, bezier motion tool, and 7-step gateway stepper.">
+
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- SCROLL & ANIMATION LIBRARIES -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<style>
+  :root {
+    /* SURFACES — WARM PAPER WHITE */
+    --paper:        #FCFBF8;   /* Page background */
+    --surface:      #FFFFFF;   /* Card background */
+    --surface-sunk: #F3F1EB;   /* Recessed code blocks & inputs */
+    --line:         #E6E3DA;   /* Hairline borders */
+    --line-strong:  #CFCBBF;   /* Hover borders */
+
+    /* INK */
+    --ink:          #16171B;   /* Headings, primary text, dark terminal surface */
+    --ink-soft:     #4A4A50;   /* Body text */
+    --muted:        #8B8A83;   /* Captions, labels */
+
+    /* SIGNAL ACCENT (1 per viewport rule) */
+    --signal:       #FF4D1C;
+    --signal-dim:   #E64514;
+    --signal-tint:  #FFF1EA;   /* Accent wash */
+
+    /* SECONDARY ACCENTS */
+    --indigo:       #3B3FC9;
+    --indigo-tint:  #EEEEFB;
+    --success:      #1B8A5A;
+    --success-tint: #E9F7EF;
+
+    /* TYPOGRAPHY */
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body:    'Inter', sans-serif;
+    --font-mono:    'JetBrains Mono', monospace;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: initial; }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink-soft);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--signal-tint); color: var(--signal-dim); }
+  a { color: inherit; text-decoration: none; }
+
+  :focus-visible {
+    outline: 2px solid var(--signal) !important;
+    outline-offset: 2px !important;
+  }
+
+  /* TOP SCROLL PROGRESS BAR */
+  #scroll-progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+    background: var(--signal); z-index: 1000; transition: width 0.1s ease-out;
+  }
+
+  /* STICKY NAV */
+  nav {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 100;
+    display: flex; align-items: center; gap: 20px; padding: 10px 24px;
+    background: rgba(252, 251, 248, 0.92); backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--line-strong); border-radius: 30px;
+    box-shadow: 0 8px 24px rgba(20,20,20,0.04);
+  }
+
+  .nav-brand {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--ink);
+  }
+
+  .nav-signal-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--signal); box-shadow: 0 0 10px var(--signal);
+  }
+
+  .nav-pills { display: flex; align-items: center; gap: 6px; }
+
+  .pill {
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 500;
+    border: 1px solid var(--line); color: var(--muted);
+    padding: 5px 10px; border-radius: 7px; background: var(--surface);
+    transition: all .2s ease; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  .pill:hover, .pill.active {
+    color: var(--signal-dim); border-color: var(--signal); background: var(--signal-tint);
+  }
+
+  .btn-signal {
+    font-family: var(--font-mono); font-size: 12.5px; font-weight: 600;
+    padding: 8px 16px; border-radius: 8px;
+    background: var(--ink); color: var(--paper); border: 1px solid var(--ink);
+    transition: all .18s ease-out; cursor: pointer;
+  }
+  .btn-signal:hover {
+    transform: translateY(-1px); box-shadow: 0 6px 16px -4px rgba(255, 77, 28, 0.25);
+    background: var(--signal); border-color: var(--signal); color: #fff;
+  }
+
+  /* LAYOUT SHELL */
+  .layout-wrap { max-width: 1140px; margin: 0 auto; padding: 0 32px; }
+
+  /* SECTION HEADERS */
+  .section-head { margin-bottom: 32px; text-align: left; }
+  .section-tag {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+    color: var(--signal-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: block;
+  }
+  .section-title {
+    font-family: var(--font-display); font-size: clamp(2rem, 3.8vw, 3rem);
+    font-weight: 700; letter-spacing: -0.03em; color: var(--ink); line-height: 1.1; margin-bottom: 12px;
+  }
+  .section-desc { color: var(--ink-soft); font-size: 1.05rem; max-width: 680px; line-height: 1.6; }
+
+  /* STICKY STACKING CARDS CONTAINER */
+  .stack-container { display: flex; flex-direction: column; gap: 32px; margin-bottom: 64px; }
+  .stack-card {
+    position: sticky; top: 96px;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: 20px; padding: 40px;
+    box-shadow: 0 12px 32px -16px rgba(20,20,20,0.08);
+    transition: transform 0.3s ease, filter 0.3s ease;
+  }
+  .stack-card-head {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 20px; border-bottom: 1px solid var(--line); padding-bottom: 16px;
+  }
+
+  /* BENTO GRID */
+  .bento { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .bento-card {
+    background: var(--surface-sunk); border: 1px solid var(--line);
+    border-radius: 12px; padding: 20px; text-align: left;
+  }
+  .bento-card.large { grid-column: span 2; }
+  .bento-card.small { grid-column: span 1; }
+
+  /* SYSTEM GRAPH STAGE */
+  .graph-stage-box {
+    background: var(--surface-sunk); border: 1px solid var(--line);
+    border-radius: 16px; padding: 28px; display: grid; grid-template-columns: 1fr 300px; gap: 24px;
+  }
+  .graph-canvas-area {
+    position: relative; width: 100%; height: 360px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  }
+  #sys-graph-svg { width: 100%; height: 100%; }
+
+  .graph-node { cursor: pointer; transition: all 0.25s ease; }
+  .graph-node circle { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2px; transition: all 0.25s ease; }
+  .graph-node:hover circle, .graph-node.active circle { fill: var(--signal-tint); stroke: var(--signal); stroke-width: 3px; }
+  .graph-node text { font-family: var(--font-mono); font-size: 11px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+
+  /* VARIABLE TYPE EXPLORER */
+  .type-controls-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 20px; }
+  .control-group { display: flex; flex-direction: column; gap: 8px; }
+  .control-slider { accent-color: var(--signal); cursor: pointer; }
+
+  /* ICON SLOT MACHINE */
+  .slot-reels-container { display: flex; justify-content: center; gap: 20px; margin: 24px 0; }
+  .slot-reel {
+    width: 90px; height: 90px; border-radius: 16px; background: var(--surface-sunk);
+    border: 2px solid var(--line-strong); display: flex; align-items: center; justify-content: center;
+  }
+  .slot-reel.spinning { animation: reelSpin 0.15s infinite linear; border-color: var(--signal); }
+  @keyframes reelSpin { 0%{transform:translateY(-3px);} 50%{transform:translateY(3px);} 100%{transform:translateY(-3px);} }
+  .slot-reel svg { width: 36px; height: 36px; color: var(--signal); }
+
+  /* BEZIER MOTION CANVAS */
+  .bezier-canvas-wrap {
+    position: relative; width: 100%; height: 260px;
+    background: var(--surface-sunk); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  }
+  #bezier-svg { width: 100%; height: 100%; }
+  .bezier-handle { cursor: grab; fill: var(--signal); stroke: #fff; stroke-width: 2px; }
+  #paper-airplane { position: absolute; width: 24px; height: 24px; color: var(--signal); pointer-events: none; }
+
+  /* COLOR HARMONY SWATCHES */
+  .color-swatch-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 20px; }
+  .color-swatch-card {
+    height: 110px; border-radius: 12px; border: 1px solid var(--line); padding: 14px;
+    display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  .color-swatch-card:hover { transform: translateY(-4px); }
+
+  /* TERMINAL BLOCK (THE ONE DARK SURFACE) */
+  .terminal {
+    background: var(--ink); border-radius: 14px; overflow: hidden; color: #E9E8E3;
+    box-shadow: 0 20px 48px -15px rgba(22, 23, 27, 0.35); text-align: left;
+  }
+  .term-bar {
+    background: #111216; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .term-dots { display: flex; gap: 7px; }
+  .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #FF5F56; } .dot-y { background: #FFBD2E; } .dot-g { background: #27C93F; }
+
+  .term-body {
+    padding: 24px; font-family: var(--font-mono); font-size: 13px; line-height: 1.85;
+    min-height: 240px; max-height: 380px; overflow-y: auto;
+  }
+  .term-output .k { color: #8FB3FF; }
+  .term-output .s { color: #9FE0A0; }
+  .term-output .signal { color: var(--signal); font-weight: 600; }
+  .term-output .comment { color: #727480; font-style: italic; }
+
+  /* TICKER ROW */
+  .ticker-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 8px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .ticker-row .status.ok { color: var(--success); font-weight: 600; }
+  .ticker-row .status.warn { color: var(--signal-dim); font-weight: 600; }
+
+  /* MATRIX TABLE */
+  .matrix-table {
+    width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13.5px; text-align: left;
+  }
+  .matrix-table th, .matrix-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .matrix-table th { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); text-transform: uppercase; }
+
+  /* COUNT-UP STAT CARD */
+  .stat-num {
+    font-family: var(--font-display); font-size: 40px; font-weight: 700; color: var(--signal); line-height: 1; margin-bottom: 6px;
+  }
+
+  /* OUTRO CREDITS */
+  .outro-box {
+    border-top: 1px solid var(--line); padding: 80px 0 60px; text-align: center; position: relative;
+  }
+  .credits-trigger {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px;
+    border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--surface);
+    cursor: pointer; font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--ink);
+    transition: all 0.25s ease;
+  }
+  .credits-trigger:hover {
+    border-color: var(--signal); background: var(--signal-tint); color: var(--signal-dim);
+  }
+
+  .cursor-tag-float {
+    position: absolute; z-index: 100; pointer-events: none; padding: 6px 14px; border-radius: 20px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600; opacity: 0;
+    transition: opacity 0.4s ease, transform 0.5s ease; box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+  .cursor-tag-float.visible { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .graph-stage-box { grid-template-columns: 1fr; }
+    .type-controls-grid { grid-template-columns: repeat(2, 1fr); }
+    .color-swatch-grid { grid-template-columns: repeat(3, 1fr); }
+    .bento { grid-template-columns: repeat(2, 1fr); }
+    .bento-card.large { grid-column: span 2; }
+  }
+  @media (max-width: 600px) {
+    .bento { grid-template-columns: 1fr; }
+    .bento-card.large, .bento-card.small { grid-column: span 1; }
+    .nav-pills { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="scroll-progress-bar"></div>
+
+<!-- STICKY NAV -->
+<nav>
+  <div class="nav-brand">
+    <span class="nav-signal-dot"></span>
+    <span>RIP // Master Playground</span>
+  </div>
+
+  <div class="nav-pills">
+    <a href="#hero" class="pill active">/overview</a>
+    <a href="#graph" class="pill">/graph</a>
+    <a href="#type" class="pill">/typography</a>
+    <a href="#slots" class="pill">/slots</a>
+    <a href="#motion" class="pill">/motion</a>
+    <a href="#pods" class="pill">/pods</a>
+    <a href="#gateway" class="pill">/gateway</a>
+    <a href="#terminal" class="pill">/terminal</a>
+    <a href="#matrix" class="pill">/matrix</a>
+  </div>
+
+  <button class="btn-signal" onclick="window.open('https://github.com/pratiksingh1702/RIP', '_blank')">
+    View GitHub ➔
+  </button>
+</nav>
+
+<div class="layout-wrap">
+
+  <!-- ================= HERO SECTION ================= -->
+  <section id="hero" style="padding-top:140px; padding-bottom:60px;">
+    <span class="pill active" style="margin-bottom:20px; display:inline-flex;">
+      <span>// Complete Master Experience • Signal Light System</span>
+    </span>
+
+    <h1 style="font-family:var(--font-display); font-size:clamp(2.8rem, 5.5vw, 4.6rem); font-weight:700; letter-spacing:-0.035em; line-height:1.05; color:var(--ink); margin-bottom:20px;">
+      Autonomous AI Agent Gateway &amp;<br>Code Intelligence Engine.
+    </h1>
+
+    <p style="font-size:1.2rem; color:var(--ink-soft); line-height:1.65; max-width:760px; margin-bottom:32px;">
+      Combining Dropbox scroll storytelling, Clerk live bento grids, and Firecrawl developer aesthetics into one unified master workspace for repository intelligence.
+    </p>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="pill active">POST /api/gateway/context</span>
+      <span class="pill">stdio mcp-server</span>
+      <span class="pill">Tree-sitter AST</span>
+      <span class="pill">Qdrant Vector DB</span>
+    </div>
+  </section>
+
+  <!-- ================= STICKY STACKING CARDS MASTER CONTAINER ================= -->
+  <div class="stack-container">
+
+    <!-- STACK CARD 1: INTERACTIVE SYSTEM KNOWLEDGE GRAPH -->
+    <div class="stack-card" id="graph">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill active" style="margin-bottom:8px; display:inline-block;">MODULE 01</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Interactive System Knowledge Graph</h2>
+        </div>
+        <span class="pill active" style="font-size:11px;">Click Nodes to Inspect</span>
+      </div>
+
+      <div class="graph-stage-box">
+        <div class="graph-canvas-area">
+          <svg id="sys-graph-svg" viewBox="0 0 700 360">
+            <line x1="90" y1="180" x2="240" y2="100" stroke="var(--line-strong)" stroke-width="2" stroke-dasharray="4"/>
+            <line x1="90" y1="180" x2="240" y2="180" stroke="var(--line-strong)" stroke-width="2"/>
+            <line x1="90" y1="180" x2="240" y2="260" stroke="var(--line-strong)" stroke-width="2" stroke-dasharray="4"/>
+
+            <line x1="240" y1="100" x2="440" y2="100" stroke="var(--line-strong)" stroke-width="2"/>
+            <line x1="240" y1="180" x2="440" y2="180" stroke="var(--line-strong)" stroke-width="2"/>
+            <line x1="240" y1="260" x2="440" y2="260" stroke="var(--line-strong)" stroke-width="2"/>
+
+            <line x1="440" y1="180" x2="590" y2="120" stroke="var(--line-strong)" stroke-width="2"/>
+            <line x1="440" y1="180" x2="590" y2="240" stroke="var(--line-strong)" stroke-width="2"/>
+
+            <g class="graph-node active" onclick="inspectNode('client', this)">
+              <circle cx="90" cy="180" r="30"/>
+              <text x="90" y="184" text-anchor="middle">Client IDE</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('classifier', this)">
+              <circle cx="240" cy="100" r="26"/>
+              <text x="240" y="104" text-anchor="middle">1. Intent</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('gateway', this)">
+              <circle cx="240" cy="180" r="32"/>
+              <text x="240" y="184" text-anchor="middle">7-Step Gateway</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('lock', this)">
+              <circle cx="240" cy="260" r="26"/>
+              <text x="240" y="264" text-anchor="middle">5. Lock Check</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('pods', this)">
+              <circle cx="440" cy="100" r="26"/>
+              <text x="440" y="104" text-anchor="middle">RIP Pods</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('ast', this)">
+              <circle cx="440" cy="180" r="30"/>
+              <text x="440" y="184" text-anchor="middle">AST Parser</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('rbac', this)">
+              <circle cx="440" cy="260" r="26"/>
+              <text x="440" y="264" text-anchor="middle">7. RBAC Audit</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('qdrant', this)">
+              <circle cx="590" cy="120" r="28"/>
+              <text x="590" y="124" text-anchor="middle">Qdrant Vector</text>
+            </g>
+            <g class="graph-node" onclick="inspectNode('sqlite', this)">
+              <circle cx="590" cy="240" r="28"/>
+              <text x="590" y="244" text-anchor="middle">PostgreSQL</text>
+            </g>
+          </svg>
+        </div>
+
+        <div style="background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; text-align:left; display:flex; flex-direction:column; justify-content:space-between;" id="node-inspector-target">
+          <div>
+            <span class="pill active" style="font-size:10px; margin-bottom:10px;" id="insp-tag">ENTRYPOINT</span>
+            <h3 style="font-family:var(--font-display); font-size:1.25rem; margin-bottom:6px;" id="insp-title">Client IDE / Stdio MCP</h3>
+            <p style="font-size:13px; color:var(--ink-soft); line-height:1.5;" id="insp-desc">Cursor, VS Code, or Claude Desktop connects via native Stdio MCP protocol.</p>
+          </div>
+          <div style="background:var(--surface-sunk); border:1px solid var(--line); border-radius:6px; padding:10px; font-family:var(--font-mono); font-size:11px; margin-top:14px;" id="insp-code">
+            {"method": "tools/call", "name": "get_context"}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 2: VARIABLE TYPE EXPLORER -->
+    <div class="stack-card" id="type">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill active" style="margin-bottom:8px; display:inline-block;">MODULE 02</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Variable Type Explorer</h2>
+        </div>
+        <span class="pill">Real-Time Controls</span>
+      </div>
+
+      <div style="background:var(--surface-sunk); border:1px solid var(--line); border-radius:14px; padding:28px; text-align:center;">
+        <div style="min-height:120px; display:flex; align-items:center; justify-content:center; border-bottom:1px solid var(--line); padding-bottom:20px; margin-bottom:20px;">
+          <div id="specimen-target" style="font-family:var(--font-display); font-size:44px; font-weight:700; letter-spacing:-0.02em; color:var(--ink);">
+            QUERY THE KNOWLEDGE GRAPH
+          </div>
+        </div>
+
+        <div class="type-controls-grid">
+          <div class="control-group">
+            <div style="font-family:var(--font-mono); font-size:11px; display:flex; justify-content:space-between;"><span>WEIGHT</span><span id="val-weight">700</span></div>
+            <input type="range" min="300" max="900" step="10" value="700" class="control-slider" id="slider-weight" oninput="updateTypeSpecimen()">
+          </div>
+          <div class="control-group">
+            <div style="font-family:var(--font-mono); font-size:11px; display:flex; justify-content:space-between;"><span>SIZE</span><span id="val-size">44px</span></div>
+            <input type="range" min="24" max="72" step="2" value="44" class="control-slider" id="slider-size" oninput="updateTypeSpecimen()">
+          </div>
+          <div class="control-group">
+            <div style="font-family:var(--font-mono); font-size:11px; display:flex; justify-content:space-between;"><span>SPACING</span><span id="val-spacing">-0.02em</span></div>
+            <input type="range" min="-0.08" max="0.30" step="0.01" value="-0.02" class="control-slider" id="slider-spacing" oninput="updateTypeSpecimen()">
+          </div>
+          <div class="control-group">
+            <div style="font-family:var(--font-mono); font-size:11px; text-align:left;"><span>SPECIMEN INPUT</span></div>
+            <input type="text" value="QUERY THE KNOWLEDGE GRAPH" style="background:var(--surface); border:1px solid var(--line); padding:6px 10px; border-radius:6px; font-family:var(--font-mono); font-size:11px;" oninput="document.getElementById('specimen-target').textContent = this.value">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 3: ICON SLOT MACHINE -->
+    <div class="stack-card" id="slots">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill active" style="margin-bottom:8px; display:inline-block;">MODULE 03</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Icon Slot Machine</h2>
+        </div>
+        <span class="pill">Style Remix</span>
+      </div>
+
+      <div style="text-align:center; padding:16px 0;">
+        <div class="slot-reels-container">
+          <div class="slot-reel" id="reel-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+          </div>
+          <div class="slot-reel" id="reel-2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          </div>
+          <div class="slot-reel" id="reel-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          </div>
+        </div>
+
+        <button class="btn-signal" onclick="spinSlotMachine()" style="padding:12px 32px; font-size:14px;">
+          🎰 Spin &amp; Remix Icon Styles
+        </button>
+        <div style="margin-top:16px; font-family:var(--font-mono); font-size:12px; color:var(--signal); font-weight:600;" id="slot-status">
+          Remix Result: RIP Pods • Context Gateway • Lock Detector
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 4: BEZIER PAPER AIRPLANE MOTION TOOL -->
+    <div class="stack-card" id="motion">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill active" style="margin-bottom:8px; display:inline-block;">MODULE 04</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Bezier Paper Airplane Flight Tool</h2>
+        </div>
+        <span class="pill">Drag Control Points</span>
+      </div>
+
+      <div class="bezier-canvas-wrap">
+        <svg id="bezier-svg" viewBox="0 0 600 260">
+          <path id="bezier-curve-path" d="M 40,220 C 140,40 460,220 560,40" fill="none" stroke="var(--signal)" stroke-width="3" stroke-linecap="round"/>
+          <line id="line-p1" x1="40" y1="220" x2="140" y2="40" stroke="var(--line-strong)" stroke-dasharray="4"/>
+          <line id="line-p2" x1="560" y1="40" x2="460" y2="220" stroke="var(--line-strong)" stroke-dasharray="4"/>
+          
+          <circle id="handle-p1" class="bezier-handle" cx="140" cy="40" r="7"/>
+          <circle id="handle-p2" class="bezier-handle" cx="460" cy="220" r="7"/>
+        </svg>
+
+        <div id="paper-airplane">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 5: COLOR HARMONY MATRIX -->
+    <div class="stack-card" id="colors">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill active" style="margin-bottom:8px; display:inline-block;">MODULE 05</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Color Harmony Swatches</h2>
+        </div>
+        <span class="pill">Click Swatch to Set Live Theme</span>
+      </div>
+
+      <div class="color-swatch-grid">
+        <div class="color-swatch-card" style="background:#FF4D1C;" onclick="setThemeAccent('#FF4D1C', 'Vivid Signal Red')">
+          <span style="font-family:var(--font-display); font-weight:700; font-size:13px; color:#fff;">Signal Red</span>
+          <span style="font-family:var(--font-mono); font-size:11px; color:rgba(255,255,255,0.8);">#FF4D1C</span>
+        </div>
+        <div class="color-swatch-card" style="background:#3B3FC9;" onclick="setThemeAccent('#3B3FC9', 'Cool Indigo')">
+          <span style="font-family:var(--font-display); font-weight:700; font-size:13px; color:#fff;">Cool Indigo</span>
+          <span style="font-family:var(--font-mono); font-size:11px; color:rgba(255,255,255,0.8);">#3B3FC9</span>
+        </div>
+        <div class="color-swatch-card" style="background:#1B8A5A;" onclick="setThemeAccent('#1B8A5A', 'Success Green')">
+          <span style="font-family:var(--font-display); font-weight:700; font-size:13px; color:#fff;">Success Green</span>
+          <span style="font-family:var(--font-mono); font-size:11px; color:rgba(255,255,255,0.8);">#1B8A5A</span>
+        </div>
+        <div class="color-swatch-card" style="background:#06B6D4;" onclick="setThemeAccent('#06B6D4', 'Neon Cyan')">
+          <span style="font-family:var(--font-display); font-weight:700; font-size:13px; color:#000;">Neon Cyan</span>
+          <span style="font-family:var(--font-mono); font-size:11px; color:rgba(0,0,0,0.7);">#06B6D4</span>
+        </div>
+        <div class="color-swatch-card" style="background:#F59E0B;" onclick="setThemeAccent('#F59E0B', 'Solar Amber')">
+          <span style="font-family:var(--font-display); font-weight:700; font-size:13px; color:#000;">Solar Amber</span>
+          <span style="font-family:var(--font-mono); font-size:11px; color:rgba(0,0,0,0.7);">#F59E0B</span>
+        </div>
+        <div class="color-swatch-card" style="background:#A855F7;" onclick="setThemeAccent('#A855F7', 'Midnight Plum')">
+          <span style="font-family:var(--font-display); font-weight:700; font-size:13px; color:#fff;">Midnight Plum</span>
+          <span style="font-family:var(--font-mono); font-size:11px; color:rgba(255,255,255,0.8);">#A855F7</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 6: RIP PODS WORKSPACE BUILDER -->
+    <div class="stack-card" id="pods">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill active" style="margin-bottom:8px; display:inline-block;">MODULE 06</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Feature-Scoped RIP Pods</h2>
+        </div>
+        <span class="pill active" style="font-size:11px;">60.4% Context Saved</span>
+      </div>
+
+      <div class="bento">
+        <div class="bento-card large">
+          <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin-bottom:10px;">POD SCOPE INTERACTIVE SWITCHER</div>
+          <div style="display:flex; gap:6px; margin-bottom:14px;">
+            <button class="pill active" onclick="switchPodScope('auth', this)">/auth scope</button>
+            <button class="pill" onclick="switchPodScope('payment', this)">/payment scope</button>
+            <button class="pill" onclick="switchPodScope('full', this)">/full repo</button>
+          </div>
+          <div id="pod-scope-display" style="font-family:var(--font-mono); font-size:12.5px;">
+            <div style="color:var(--success); margin-bottom:4px;">✓ Included: /lib/auth/*, /lib/jwt/*, /lib/security/*</div>
+            <div style="color:var(--muted);">✕ Excluded: /lib/billing/*, /lib/analytics/*, /lib/ui/*</div>
+          </div>
+        </div>
+
+        <div class="bento-card large">
+          <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--muted); margin-bottom:10px;">MEASURED TOKEN SAVINGS</div>
+          <div style="font-family:var(--font-display); font-size:28px; font-weight:700; color:var(--signal);" id="pod-token-val">
+            14,800 → 5,860 Tokens
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 7: 7-STEP GATEWAY STEPPER -->
+    <div class="stack-card" id="gateway">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill" style="color:var(--indigo); border-color:var(--indigo); background:var(--indigo-tint); margin-bottom:8px; display:inline-block;">MODULE 07</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">7-Step Deterministic Gateway</h2>
+        </div>
+        <span class="pill" style="color:var(--indigo); border-color:var(--indigo);">Zero Hallucination</span>
+      </div>
+
+      <div style="background:var(--surface-sunk); border:1px solid var(--line); border-radius:12px; padding:20px;">
+        <div style="display:flex; gap:6px; margin-bottom:14px; overflow-x:auto;">
+          <button class="pill active" onclick="setGatewayStep(1, this)">1. Intent</button>
+          <button class="pill" onclick="setGatewayStep(2, this)">2. Session</button>
+          <button class="pill" onclick="setGatewayStep(3, this)">3. Plan</button>
+          <button class="pill" onclick="setGatewayStep(4, this)">4. Execute</button>
+          <button class="pill" onclick="setGatewayStep(5, this)">5. Lock Check</button>
+        </div>
+        <div id="gateway-step-display" style="font-family:var(--font-mono); font-size:13px; color:var(--ink);">
+          <b>Step 1: Intent Classification</b> — Categorizes prompt into REFACTOR, BUG_FIX, or EXPLORATION with risk scoring.
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 8: FIRECRAWL COMMAND TERMINAL -->
+    <div class="stack-card" id="terminal">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill" style="margin-bottom:8px; display:inline-block;">MODULE 08</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Live Terminal &amp; Command Output</h2>
+        </div>
+        <span class="pill">Firecrawl Dark Surface</span>
+      </div>
+
+      <div class="terminal">
+        <div class="term-bar">
+          <div class="term-dots">
+            <div class="term-dot dot-r"></div>
+            <div class="term-dot dot-y"></div>
+            <div class="term-dot dot-g"></div>
+          </div>
+          <div style="font-family:var(--font-mono); font-size:12px; color:#8B8A83;">rip-cli // stdio</div>
+          <div style="display:flex; gap:6px;">
+            <button class="pill" style="font-size:10px; padding:2px 6px; background:rgba(255,255,255,0.08); color:#fff; border:none;" onclick="runTermDemo('context')">/context</button>
+            <button class="pill" style="font-size:10px; padding:2px 6px; background:rgba(255,255,255,0.08); color:#fff; border:none;" onclick="runTermDemo('impact')">/impact</button>
+          </div>
+        </div>
+
+        <div class="term-body" id="term-body-stage">
+          <div class="term-output">
+            <span class="comment"># Executing Context Gateway retrieval pipeline...</span><br>
+            <span class="k">POST</span> <span class="s">/gateway/api/context</span> {"task": "refactor jwt verification"}<br><br>
+            <span class="signal">[STEP 1/7]</span> Intent: <span class="s">"REFACTOR"</span> | Risk: <span class="signal">MEDIUM</span><br>
+            <span class="signal">[STEP 5/7]</span> Conflict Detector: <span class="s">"auth/jwt_verifier.py locked by #sess_8812"</span><br>
+            <span class="signal">[STEP 6/7]</span> Rank &amp; Compress: <span class="s">14,800 → 7,420 tokens (60.4% saved)</span><br>
+            <span class="k">RESPONSE 200 OK:</span> ContextPackage delivered in 142ms.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STACK CARD 9: CAPABILITY COMPARISON MATRIX -->
+    <div class="stack-card" id="matrix">
+      <div class="stack-card-head">
+        <div>
+          <span class="pill" style="margin-bottom:8px; display:inline-block;">MODULE 09</span>
+          <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:700; color:var(--ink);">Capability Matrix: RIP vs Legacy AI</h2>
+        </div>
+        <span class="pill active">System Comparison</span>
+      </div>
+
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Metric / Capability</th>
+            <th>Legacy AI Assistants</th>
+            <th>RIP Context Gateway</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Code Context Model</td>
+            <td>Raw File Dumps &amp; Simple RAG</td>
+            <td><span class="pill active">Tree-sitter AST Graph + Qdrant Vector</span></td>
+          </tr>
+          <tr>
+            <td>Multi-Agent Collisions</td>
+            <td><span class="pill" style="color:#ef4444; border-color:#ef4444;">Overwrites Files</span></td>
+            <td><span class="pill active">Zero-Collision Session Lock Detector</span></td>
+          </tr>
+          <tr>
+            <td>Context Efficiency</td>
+            <td>High Token Waste</td>
+            <td><span class="pill active">60.4% Token Saved via Pod Scope</span></td>
+          </tr>
+          <tr>
+            <td>Security &amp; Secrets</td>
+            <td>All-or-Nothing Access</td>
+            <td><span class="pill active">Role-Gated RBAC Secret Redaction</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- OUTRO CREDITS & DROPBOX EASTER EGG -->
+  <section class="outro-box" id="outro">
+    <div style="font-family:var(--font-display); font-size:clamp(1.8rem, 3.5vw, 3rem); font-weight:700; color:var(--ink); max-width:800px; margin:0 auto 20px;">
+      “The details are not the details. They make the design.”
+    </div>
+    <div style="font-family:var(--font-mono); font-size:14px; color:var(--muted); margin-bottom:36px;">— Charles Eames</div>
+
+    <div class="credits-trigger" id="credits-area">
+      <span>🤝 Hover Here to Reveal Team Cursor Tags (Dropbox Easter Egg)</span>
+    </div>
+  </section>
+
+</div>
+
+<!-- 2026 ENGINE SCRIPTS -->
+<script>
+/* ============================================================
+   1. LENIS INERTIA SCROLL + GSAP TICKER SYNC
+============================================================ */
+const lenis = new Lenis({
+  duration: 1.1,
+  easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+  smoothWheel: true
+});
+
+lenis.on('scroll', () => {
+  ScrollTrigger.update();
+  updateTopProgressBar();
+});
+
+gsap.ticker.add((time) => {
+  lenis.raf(time * 1000);
+});
+gsap.ticker.lagSmoothing(0);
+
+function updateTopProgressBar() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = (window.scrollY / max) * 100;
+  document.getElementById('scroll-progress-bar').style.width = progress + '%';
+}
+
+/* ============================================================
+   2. STICKY CARDS SCROLL EFFECT
+============================================================ */
+gsap.registerPlugin(ScrollTrigger);
+
+const stackCards = document.querySelectorAll('.stack-card');
+stackCards.forEach((card, index) => {
+  if (index < stackCards.length - 1) {
+    gsap.to(card, {
+      scale: 0.94,
+      opacity: 0.6,
+      filter: 'blur(2px)',
+      scrollTrigger: {
+        trigger: stackCards[index + 1],
+        start: 'top 80%',
+        end: 'top 20%',
+        scrub: true
+      }
+    });
+  }
+});
+
+/* ============================================================
+   3. SYSTEM KNOWLEDGE GRAPH NODE INSPECTOR
+============================================================ */
+const nodeData = {
+  client: { tag: "ENTRYPOINT", title: "Client IDE / Stdio MCP", desc: "Cursor, VS Code, or Claude Desktop connects via native Stdio MCP protocol.", code: '{"method": "tools/call", "name": "get_context"}' },
+  classifier: { tag: "GATEWAY STEP 1", title: "Intent Classifier", desc: "Analyzes prompt to categorize task (REFACTOR, BUG_FIX, EXPLORATION) and assigns risk scores.", code: '{"intent": "REFACTOR", "risk": "MEDIUM"}' },
+  gateway: { tag: "PIPELINE ENGINE", title: "7-Step Context Gateway", desc: "Orchestrates intent classification, token budgeting, parallel retrieval, lock checks, compression, and RBAC filtering.", code: '{"pipeline_execution": "142ms", "steps": 7}' },
+  lock: { tag: "GATEWAY STEP 5", title: "Conflict Lock Detector", desc: "Prevents multi-agent code overwrites by checking active session locks before applying patches.", code: '{"file": "jwt_verifier.py", "lock_status": "LOCKED"}' },
+  pods: { tag: "WORKSPACE ENGINE", title: "Feature-Scoped Pods", desc: "Restricts retrieval scope to specified directory modules, reducing model hallucinations.", code: '{"scope": "/lib/auth/*", "token_saved": "60.4%"}' },
+  ast: { tag: "PARSER ENGINE", title: "Tree-sitter AST Call Graph", desc: "Parses source code into structured AST nodes and call dependency relationships.", code: '{"symbols": 1420, "language": "python"}' },
+  rbac: { tag: "GATEWAY STEP 7", title: "Role-Based RBAC Auditor", desc: "Evaluates permissions and redacts sensitive environment keys before LLM payload formatting.", code: '{"role": "developer", "redacted_keys": 0}' },
+  qdrant: { tag: "VECTOR STORE", title: "Qdrant Hybrid Vector Search", desc: "Stores dense vector embeddings of code chunks for semantic similarity search.", code: '{"collections": "code_chunks", "dim": 1536}' },
+  sqlite: { tag: "METADATA STORE", title: "PostgreSQL / SQLite Metadata", desc: "Persists active agent sessions, file locks, and permission policies.", code: '{"tables": ["sessions", "locks", "audit_log"]}' }
+};
+
+function inspectNode(key, element) {
+  document.querySelectorAll('.graph-node').forEach(n => n.classList.remove('active'));
+  element.classList.add('active');
+
+  const info = nodeData[key];
+  const target = document.getElementById('node-inspector-target');
+  target.innerHTML = `
+    <div>
+      <span class="pill active" style="font-size:10px; margin-bottom:10px;">${info.tag}</span>
+      <h3 style="font-family:var(--font-display); font-size:1.25rem; margin-bottom:6px;">${info.title}</h3>
+      <p style="font-size:13px; color:var(--ink-soft); line-height:1.5;">${info.desc}</p>
+    </div>
+    <div style="background:var(--surface-sunk); border:1px solid var(--line); border-radius:6px; padding:10px; font-family:var(--font-mono); font-size:11px; margin-top:14px;">
+      ${info.code}
+    </div>
+  `;
+}
+
+/* ============================================================
+   4. VARIABLE TYPE EXPLORER LOGIC
+============================================================ */
+function updateTypeSpecimen() {
+  const weight = document.getElementById('slider-weight').value;
+  const size = document.getElementById('slider-size').value;
+  const spacing = document.getElementById('slider-spacing').value;
+  const target = document.getElementById('specimen-target');
+
+  target.style.fontWeight = weight;
+  target.style.fontSize = size + 'px';
+  target.style.letterSpacing = spacing + 'em';
+
+  document.getElementById('val-weight').textContent = weight;
+  document.getElementById('val-size').textContent = size + 'px';
+  document.getElementById('val-spacing').textContent = spacing + 'em';
+}
+
+/* ============================================================
+   5. ICON SLOT MACHINE LOGIC
+============================================================ */
+const iconSvgs = [
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>'
+];
+const slotLabels = ["RIP Pods", "Context Gateway", "Lock Detector"];
+
+function spinSlotMachine() {
+  const r1 = document.getElementById('reel-1'), r2 = document.getElementById('reel-2'), r3 = document.getElementById('reel-3');
+  [r1, r2, r3].forEach(r => r.classList.add('spinning'));
+
+  setTimeout(() => {
+    const i1 = Math.floor(Math.random() * iconSvgs.length), i2 = Math.floor(Math.random() * iconSvgs.length), i3 = Math.floor(Math.random() * iconSvgs.length);
+    r1.innerHTML = iconSvgs[i1]; r2.innerHTML = iconSvgs[i2]; r3.innerHTML = iconSvgs[i3];
+    [r1, r2, r3].forEach(r => r.classList.remove('spinning'));
+    document.getElementById('slot-status').textContent = `Remix Result: ${slotLabels[i1]} • ${slotLabels[i2]} • ${slotLabels[i3]}`;
+  }, 600);
+}
+
+/* ============================================================
+   6. BEZIER PAPER AIRPLANE MOTION TOOL
+============================================================ */
+let p1 = { x: 140, y: 40 };
+let p2 = { x: 460, y: 220 };
+let draggingHandle = null;
+
+const handle1 = document.getElementById('handle-p1');
+const handle2 = document.getElementById('handle-p2');
+const svg = document.getElementById('bezier-svg');
+
+function updateBezierSvg() {
+  const d = `M 40,220 C ${p1.x},${p1.y} ${p2.x},${p2.y} 560,40`;
+  document.getElementById('bezier-curve-path').setAttribute('d', d);
+  document.getElementById('line-p1').setAttribute('x2', p1.x); document.getElementById('line-p1').setAttribute('y2', p1.y);
+  document.getElementById('line-p2').setAttribute('x2', p2.x); document.getElementById('line-p2').setAttribute('y2', p2.y);
+  handle1.setAttribute('cx', p1.x); handle1.setAttribute('cy', p1.y);
+  handle2.setAttribute('cx', p2.x); handle2.setAttribute('cy', p2.y);
+}
+
+handle1.addEventListener('mousedown', () => draggingHandle = 'p1');
+handle2.addEventListener('mousedown', () => draggingHandle = 'p2');
+window.addEventListener('mouseup', () => draggingHandle = null);
+
+window.addEventListener('mousemove', (e) => {
+  if (!draggingHandle) return;
+  const rect = svg.getBoundingClientRect();
+  const x = Math.max(10, Math.min(590, (e.clientX - rect.left) * (600 / rect.width)));
+  const y = Math.max(10, Math.min(250, (e.clientY - rect.top) * (260 / rect.height)));
+  if (draggingHandle === 'p1') { p1.x = x; p1.y = y; } else { p2.x = x; p2.y = y; }
+  updateBezierSvg();
+});
+
+let flightT = 0;
+function animatePaperAirplane() {
+  flightT += 0.006;
+  if (flightT > 1) flightT = 0;
+  const t = flightT, p0 = { x: 40, y: 220 }, p3 = { x: 560, y: 40 };
+  const cx = Math.pow(1-t, 3)*p0.x + 3*Math.pow(1-t, 2)*t*p1.x + 3*(1-t)*t*t*p2.x + Math.pow(t, 3)*p3.x;
+  const cy = Math.pow(1-t, 3)*p0.y + 3*Math.pow(1-t, 2)*t*p1.y + 3*(1-t)*t*t*p2.y + Math.pow(t, 3)*p3.y;
+
+  const plane = document.getElementById('paper-airplane');
+  if (plane && svg) {
+    const rect = svg.getBoundingClientRect();
+    plane.style.left = (cx * (rect.width / 600)) + 'px';
+    plane.style.top = (cy * (rect.height / 260)) + 'px';
+  }
+  requestAnimationFrame(animatePaperAirplane);
+}
+animatePaperAirplane();
+
+/* ============================================================
+   7. COLOR THEME APPLIER
+============================================================ */
+function setThemeAccent(hex, name) {
+  document.documentElement.style.setProperty('--signal', hex);
+  navigator.clipboard.writeText(hex);
+  alert(`Applied "${name}" (${hex}) as live site accent! Hex copied to clipboard.`);
+}
+
+/* ============================================================
+   8. POD SCOPE & GATEWAY STEPPERS
+============================================================ */
+function switchPodScope(type, btn) {
+  document.querySelectorAll('#pods .pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  const display = document.getElementById('pod-scope-display');
+  const tokenVal = document.getElementById('pod-token-val');
+
+  if (type === 'auth') {
+    display.innerHTML = `<div style="color:var(--success); margin-bottom:4px;">✓ Included: /lib/auth/*, /lib/jwt/*, /lib/security/*</div><div style="color:var(--muted);">✕ Excluded: /lib/billing/*, /lib/analytics/*, /lib/ui/*</div>`;
+    tokenVal.textContent = "14,800 → 5,860 Tokens";
+  } else if (type === 'payment') {
+    display.innerHTML = `<div style="color:var(--success); margin-bottom:4px;">✓ Included: /lib/stripe/*, /lib/payments/*</div><div style="color:var(--muted);">✕ Excluded: /lib/auth/*, /lib/admin/*</div>`;
+    tokenVal.textContent = "14,800 → 4,210 Tokens";
+  } else {
+    display.innerHTML = `<div style="color:var(--signal-dim); margin-bottom:4px;">⚠️ Unscoped Monorepo: All 142 directories included</div>`;
+    tokenVal.textContent = "14,800 Tokens (Full Spend)";
+  }
+}
+
+const gatewayStepData = {
+  1: { title: "Step 1: Intent Classification", desc: "Categorizes prompt into REFACTOR, BUG_FIX, or EXPLORATION with risk scoring." },
+  2: { title: "Step 2: Session Tracking", desc: "Generates session record #sess_99482 in PostgreSQL to track accessed files." },
+  3: { title: "Step 3: Token Budgeting", desc: "Allocates 12,000 max token budget across sources (8k Graph, 2k Diffs, 2k Reserve)." },
+  4: { title: "Step 4: Parallel Execution", desc: "Queries Code Graph, GitHub PRs, Jira Tickets, and Slack concurrently." },
+  5: { title: "Step 5: Lock Check", desc: "Cross-references active session paths to prevent multi-agent code collisions." }
+};
+
+function setGatewayStep(num, btn) {
+  if (btn) {
+    document.querySelectorAll('#gateway .pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const data = gatewayStepData[num];
+  document.getElementById('gateway-step-display').innerHTML = `<b>${data.title}</b> — ${data.desc}`;
+}
+
+function runTermDemo(type) {
+  const stage = document.getElementById('term-body-stage');
+  if (type === 'context') {
+    stage.innerHTML = `<div class="term-output"><span class="comment"># Executing Context Gateway retrieval pipeline...</span><br><span class="k">POST</span> <span class="s">/gateway/api/context</span> {"task": "refactor jwt verification"}<br><br><span class="signal">[STEP 1/7]</span> Intent: <span class="s">"REFACTOR"</span> | Risk: <span class="signal">MEDIUM</span><br><span class="signal">[STEP 5/7]</span> Conflict Detector: <span class="s">"auth/jwt_verifier.py locked by #sess_8812"</span><br><span class="signal">[STEP 6/7]</span> Rank &amp; Compress: <span class="s">14,800 → 7,420 tokens (60.4% saved)</span><br><span class="k">RESPONSE 200 OK:</span> ContextPackage delivered in 142ms.</div>`;
+  } else if (type === 'impact') {
+    stage.innerHTML = `<div class="term-output"><span class="comment"># Running AST diff impact analysis...</span><br><span class="k">POST</span> <span class="s">/gateway/api/validate</span> {"diff": "--- a/auth.py\n+++ b/auth.py"}<br><br><span class="signal">[IMPACT RISK]</span> Risk Level: <span class="signal">HIGH</span><br><span class="k">AFFECTED SERVICES:</span> CheckoutController, WebhookDispatcher, RefundHandler<br><span class="s">0 breaking changes detected. 4 tests flagged for re-run.</span></div>`;
+  }
+}
+
+/* ============================================================
+   9. DROPBOX EASTER EGG: FLOATING CURSOR TAGS
+============================================================ */
+const teamMembers = [
+  { name: "Pratik Singh", role: "Platform Lead", bg: "#FF4D1C", fg: "#fff" },
+  { name: "Context Gateway", role: "7-Step Engine", bg: "#3B3FC9", fg: "#fff" },
+  { name: "Tree-Sitter AST", role: "Symbol Parser", bg: "#1B8A5A", fg: "#fff" },
+  { name: "Firecrawl Dark Block", role: "Terminal Output", bg: "#16171B", fg: "#fff" }
+];
+
+const creditsArea = document.getElementById('credits-area');
+let cursorTagsCreated = false;
+
+creditsArea.addEventListener('mouseenter', () => {
+  if (cursorTagsCreated) return;
+  cursorTagsCreated = true;
+  teamMembers.forEach((m, idx) => {
+    const tag = document.createElement('div');
+    tag.className = 'cursor-tag-float visible';
+    tag.style.background = m.bg; tag.style.color = m.fg;
+    tag.innerHTML = `<span>🖱️ <b>${m.name}</b> • ${m.role}</span>`;
+    tag.style.left = (15 + idx * 20) + '%';
+    tag.style.top = (30 + Math.random() * 30) + '%';
+    document.getElementById('outro').appendChild(tag);
+  });
+});
+
+creditsArea.addEventListener('mouseleave', () => {
+  document.querySelectorAll('.cursor-tag-float').forEach(t => t.remove());
+  cursorTagsCreated = false;
+});
+</script>
+
+</body>
+</html>

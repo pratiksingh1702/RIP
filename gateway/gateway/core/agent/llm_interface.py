@@ -132,6 +132,44 @@ class LLMInterface:
                 raw=str(e),
             )
 
+    async def call_stream(self, messages: list[dict], config: LLMConfig):
+        import os
+        import litellm
+
+        provider = (config.provider or "").lower()
+        model_id = self._model_id_for_provider(provider, config.model or "")
+
+        kwargs: dict[str, Any] = {
+            "model": model_id,
+            "messages": messages,
+            "max_tokens": 2000,
+            "temperature": 0.2,
+            "timeout": 120,
+            "stream": True,
+        }
+
+        if config.api_key:
+            kwargs["api_key"] = config.api_key
+        elif provider in ["google", "gemini"]:
+            gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+            if gemini_key:
+                kwargs["api_key"] = gemini_key
+
+        if config.base_url:
+            kwargs["api_base"] = config.base_url
+        elif provider == "ollama":
+            kwargs["api_base"] = "http://localhost:11434"
+
+        try:
+            response = await litellm.acompletion(**kwargs)
+            async for chunk in response:
+                delta = chunk.choices[0].delta
+                if delta and delta.content:
+                    yield delta.content
+        except Exception as e:
+            logger.error("AGENT_LLM: Streaming completion failed: %s", e)
+            yield f"\n[Error: {str(e)[:250]}]"
+
     def _model_id_for_provider(self, provider: str, model: str) -> str:
         if "/" in model:
             return model

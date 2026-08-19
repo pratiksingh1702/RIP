@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api/rip_client.dart';
+import '../../utils/logger.dart';
 import '../providers/connection_provider.dart';
 import '../providers/gateway_provider.dart';
 import '../providers/pod_provider.dart';
@@ -33,6 +34,10 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
 
   // Local state for dragging positions on Agents canvas
   final Map<String, Offset> _localPositions = {};
+
+  String _tempUserMessage = '';
+  String _streamingResponse = '';
+  String _streamingStatus = '';
 
   Timer? _autoRefreshTimer;
 
@@ -108,12 +113,61 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
         ref.invalidate(podWorkersProvider(widget.podId));
         ref.invalidate(podThreadProvider(widget.podId));
       } else {
-        await client.sendPodMessage(widget.podId, text);
-        ref.invalidate(podThreadProvider(widget.podId));
+        setState(() {
+          _tempUserMessage = text;
+          _streamingResponse = '';
+          _streamingStatus = '';
+        });
+        
+        try {
+          final stream = await client.sendPodMessageStream(widget.podId, text);
+          RipLogger.info('Starting SSE Stream for query: "$text"', tag: 'PodDetailScreen');
+          
+          await for (final event in stream) {
+            if (!mounted) break;
+            final type = event['type'];
+            
+            if (type == 'meta') {
+              final msg = event['message'] ?? '';
+              RipLogger.info('[SSE Meta] $msg', tag: 'PodDetailScreen');
+              setState(() => _streamingStatus = msg);
+            } else if (type == 'chunk') {
+              final chunk = (event['text'] ?? '').toString();
+              RipLogger.info('[SSE Chunk] $chunk', tag: 'PodDetailScreen_Chunk');
+              setState(() {
+                _streamingStatus = '';
+                _streamingResponse += chunk;
+              });
+            } else if (type == 'worker_spawned' || type == 'done') {
+              RipLogger.info('[SSE Complete] Stream finished gracefully', tag: 'PodDetailScreen');
+              break;
+            }
+            Future.delayed(const Duration(milliseconds: 50), _scrollToBottom);
+          }
+        } finally {
+          if (mounted) {
+            // First refresh the provider to load the new messages from the DB
+            await ref.refresh(podThreadProvider(widget.podId).future);
+            if (_currentPageIndex == 1) {
+              await ref.refresh(podWorkersProvider(widget.podId).future);
+            }
+            
+            // Now that the new messages are loaded, safely clear the temporary streaming state
+            if (mounted) {
+              setState(() {
+                _tempUserMessage = '';
+                _streamingResponse = '';
+                _streamingStatus = '';
+              });
+            }
+          }
+        }
       }
       Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
-    } catch (e) {
+    } catch (e, stack) {
+      RipLogger.error('Error sending message', tag: 'PodDetailScreen', error: e, stackTrace: stack);
       if (mounted) {
+        print(e);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
         );
@@ -326,6 +380,27 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
             data: (threadData) {
               final messages = threadData;
               final podData = podAsync.value ?? {};
+              
+              final allItems = <Widget>[
+                _buildContextBanner(podData, isDark),
+              ];
+              
+              for (final msg in messages) {
+                final role = (msg['role'] ?? 'user').toString();
+                final content = (msg['content'] ?? '').toString();
+                allItems.add(_buildMessageBubble(role == 'user', role, content, isDark));
+              }
+              
+              if (_tempUserMessage.isNotEmpty) {
+                allItems.add(_buildMessageBubble(true, 'user', _tempUserMessage, isDark));
+              }
+              
+              if (_streamingStatus.isNotEmpty) {
+                allItems.add(_buildMessageBubble(false, 'system', _streamingStatus, isDark));
+              } else if (_streamingResponse.isNotEmpty) {
+                allItems.add(_buildMessageBubble(false, 'lead', _streamingResponse, isDark));
+              }
+
               return ListView.builder(
                 controller: _chatScrollController,
                 padding: EdgeInsets.only(
@@ -334,18 +409,8 @@ class _PodDetailScreenState extends ConsumerState<PodDetailScreen> {
                   left: 16,
                   right: 16,
                 ),
-                itemCount: messages.length + 1,
-                itemBuilder: (context, idx) {
-                  if (idx == 0) {
-                    return _buildContextBanner(podData, isDark);
-                  }
-                  final msg = messages[idx - 1] as Map<String, dynamic>;
-                  final role = (msg['role'] ?? 'user').toString();
-                  final content = (msg['content'] ?? '').toString();
-                  final isUser = role == 'user';
-
-                  return _buildMessageBubble(isUser, role, content, isDark);
-                },
+                itemCount: allItems.length,
+                itemBuilder: (context, idx) => allItems[idx],
               );
             },
           ),

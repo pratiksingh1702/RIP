@@ -193,6 +193,20 @@ async def send_message_to_lead(pod_id: str, body: SendPodMessageRequest):
     )
     return result
 
+@router.post("/{pod_id}/messages/stream")
+async def send_message_to_lead_stream(pod_id: str, body: SendPodMessageRequest):
+    """Stream a message to the Lead Agent using Two-Stage Routing."""
+    from fastapi.responses import StreamingResponse
+    lead = get_pod_lead_loop()
+    return StreamingResponse(
+        lead.process_user_message_stream(
+            pod_id=pod_id,
+            user_message=body.message,
+            project_root=body.project_root,
+        ),
+        media_type="text/event-stream"
+    )
+
 
 @router.get("/{pod_id}/thread")
 async def get_pod_thread(pod_id: str):

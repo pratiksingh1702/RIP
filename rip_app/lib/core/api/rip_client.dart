@@ -1379,8 +1379,9 @@ class RipClient {
       data: {'task': task, 'project_id': projectId, 'session_id': sessionId},
       options: Options(responseType: ResponseType.stream),
     );
-    return (response.data.stream as Stream<List<int>>)
-        .transform(utf8.decoder)
+    final stream = response.data.stream as Stream<List<int>>;
+    return utf8.decoder
+        .bind(stream)
         .transform(const LineSplitter())
         .where((line) => line.startsWith('data: '))
         .map((line) => jsonDecode(line.substring(6)) as Map<String, dynamic>);
@@ -1649,6 +1650,29 @@ class RipClient {
       cancelToken: cancelToken,
     );
     return response.data as Map<String, dynamic>;
+  }
+
+  Future<Stream<Map<String, dynamic>>> sendPodMessageStream(
+    String podId,
+    String message, {
+    String? projectRoot,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _dio.post(
+      '/gateway/api/v1/pods/$podId/messages/stream',
+      data: {
+        'message': message,
+        if (projectRoot != null) 'project_root': projectRoot,
+      },
+      options: Options(responseType: ResponseType.stream),
+      cancelToken: cancelToken,
+    );
+    final stream = response.data.stream as Stream<List<int>>;
+    return utf8.decoder
+        .bind(stream)
+        .transform(const LineSplitter())
+        .where((line) => line.startsWith('data: '))
+        .map((line) => jsonDecode(line.substring(6)) as Map<String, dynamic>);
   }
 
   Future<List<dynamic>> getPodThread(String podId, {CancelToken? cancelToken}) async {

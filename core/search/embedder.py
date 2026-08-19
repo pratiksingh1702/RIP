@@ -8,8 +8,7 @@ import json
 import logging
 from typing import TYPE_CHECKING
 
-import torch
-from sentence_transformers import SentenceTransformer
+# Heavy ML packages (torch, sentence_transformers) are lazy-loaded inside methods
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -72,8 +71,9 @@ class EmbeddingPipeline:
             self._use_onnx = False
 
     @property
-    def model(self) -> SentenceTransformer | object:
+    def model(self) -> object:
         if self._model is None:
+            from sentence_transformers import SentenceTransformer
             cache_key = (self.model_name, self.device)
             if cache_key not in self._model_cache:
                 self._model_cache[cache_key] = SentenceTransformer(
@@ -85,6 +85,7 @@ class EmbeddingPipeline:
 
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
         if self._use_onnx and self._tokenizer:
+            import torch
             # Onnx inference
             inputs = self._tokenizer(texts, padding=True, truncation=True, return_tensors="pt")
             outputs = self._model(**inputs)
@@ -96,7 +97,8 @@ class EmbeddingPipeline:
             return embeddings.tolist()
         else:
             # Sentence-transformers fallback
-            embeddings = self.model.encode(texts, show_progress_bar=False)
+            model_obj = self.model
+            embeddings = model_obj.encode(texts, show_progress_bar=False)
             return [embedding.tolist() for embedding in embeddings]
 
     async def embed_texts_async(self, texts: list[str]) -> list[list[float]]:

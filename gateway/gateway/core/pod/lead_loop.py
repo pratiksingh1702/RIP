@@ -8,6 +8,7 @@ from typing import Any
 from uuid import UUID as UUIDType, uuid4
 
 from sqlalchemy import select, text
+import asyncio
 
 from gateway.core.agent.llm_interface import LLMInterface, ResponseType
 from gateway.core.llm_pool.router import LLMConfig
@@ -34,6 +35,7 @@ class PodLeadLoop:
         pod_id: str | UUIDType,
         user_message: str,
         project_root: str | None = None,
+        skip_user_msg_db: bool = False,
     ) -> dict[str, Any]:
         """Process a message sent to the Lead Agent in a Pod standing thread."""
         pod_id_str = str(pod_id)
@@ -61,14 +63,15 @@ class PodLeadLoop:
                 api_key=api_key,
             )
 
-            user_msg_model = PodThreadMessageModel(
-                id=str(uuid4()),
-                pod_id=pod_id_str,
-                role="user",
-                content=user_message,
-            )
-            session.add(user_msg_model)
-            await session.commit()
+            if not skip_user_msg_db:
+                user_msg_model = PodThreadMessageModel(
+                    id=str(uuid4()),
+                    pod_id=pod_id_str,
+                    role="user",
+                    content=user_message,
+                )
+                session.add(user_msg_model)
+                await session.commit()
 
             hist_stmt = (
                 select(PodThreadMessageModel)
@@ -85,8 +88,8 @@ class PodLeadLoop:
             {
                 "type": "function",
                 "function": {
-                    "name": "delegate_task",
-                    "description": "Spawn a parallel worker agent to execute a subtask in the background. Use this whenever code needs to be written or modified.",
+                    "name": "delegate_code_writing_task",
+                    "description": "Spawn a parallel worker agent to write or modify code. DO NOT use this to answer questions or find information.",
                     "parameters": {
                         "type": "object",
                         "properties": {
@@ -94,6 +97,20 @@ class PodLeadLoop:
                             "target_agent_id": {"type": "string", "description": "Optional UUID of specific pod agent to assign."}
                         },
                         "required": ["subtask"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "answer_user",
+                    "description": "Reply directly to the user's conversational question, greeting, or request for information.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "text": {"type": "string", "description": "The text response to send to the user."}
+                        },
+                        "required": ["text"]
                     }
                 }
             },
@@ -119,33 +136,25 @@ class PodLeadLoop:
             f"Pod Goal: {pod.goal_description or 'Feature development'}\n"
             f"Repository Context Files: {scope_files}\n\n"
             "OPERATING GUIDELINES & DECISION MAKING:\n"
-            "1. BE AUTONOMOUS & DECISIVE: Make intelligent decisions on your own based on project context and goals.\n"
-            "2. DIRECT RESPONSES FOR CONVERSATION & EASY QUESTIONS:\n"
-            "   - If the user asks simple questions, greetings ('hello', 'hi'), architectural questions, explanations, or general guidance: ANSWER DIRECTLY WITH CLEAR TEXT.\n"
-            "   - DO NOT delegate to workers for simple queries, greetings, or general chat.\n"
-            "3. DELEGATE TO WORKERS FOR CODE IMPLEMENTATION:\n"
-            "   - Use the 'delegate_task' tool ONLY when actual code needs to be written, edited, or implemented across files, OR when the user explicitly asks to assign/initiate workers.\n"
-            "   - Break down large features into distinct subtasks and spawn workers autonomously.\n"
-            "4. WORKER SUPERVISION:\n"
-            "   - Use 'instruct_worker' if an active worker run needs course-correction or updated guidance."
+            "1. BE AUTONOMOUS: You have full access to orchestration tools ('delegate_code_writing_task', 'answer_user', 'instruct_worker'). You must decide the best course of action.\n"
+            "2. DIRECT RESPONSES: Use the 'answer_user' tool to reply to conversational questions, requests for information, or greetings. Never delegate these.\n"
+            "3. DELEGATE FOR CODE: ONLY use the 'delegate_code_writing_task' tool when actual code needs to be written or modified across files.\n"
+            "4. WORKER SUPERVISION: Use 'instruct_worker' if an active worker run needs course-correction or updated guidance."
         )
 
         formatted_messages = [{"role": "system", "content": system_prompt}]
         for tm in thread_messages:
-            formatted_messages.append({"role": tm.role if tm.role != "lead" else "assistant", "content": tm.content})
+            role = tm.role if tm.role != "lead" else "assistant"
+            if role == "system":
+                formatted_messages[0]["content"] += f"\n\n[SYSTEM]: {tm.content}"
+            else:
+                if len(formatted_messages) > 1 and formatted_messages[-1]["role"] == role:
+                    formatted_messages[-1]["content"] += f"\n\n{tm.content}"
+                else:
+                    formatted_messages.append({"role": role, "content": tm.content})
 
-        # Smart Intent Detection: Check current incoming user_message parameter directly
-        import re
-        target_msg = (user_message or "").strip().lower()
-
-        is_conversational = bool(re.search(r"\b(hello|hi|hey|how are you|good morning|good evening|good afternoon|thank you|thanks|bye|goodbye|see you|who are you|what is this|what can you do)\b", target_msg, re.IGNORECASE))
-        coding_keywords = {"code", "build", "implement", "create", "make", "worker", "plan", "write", "fix", "add", "develop", "setup", "run", "test", "auth", "api", "screen", "provider", "refactor", "delete", "feature", "delegate", "assign", "initiate"}
-
-        has_coding_intent = any(kw in target_msg for kw in coding_keywords)
-        is_pure_greeting = is_conversational and not has_coding_intent
-
-        # Pass tools ONLY when coding/delegation intent is present and phrase is not a pure greeting
-        active_tools = [] if is_pure_greeting or not has_coding_intent else lead_tools
+        # Always provide tools to the Lead Agent so it can autonomously decide its actions.
+        active_tools = lead_tools
 
         resp = await self.llm_interface.call_with_tools(messages=formatted_messages, tools=active_tools, config=llm_config)
         
@@ -155,8 +164,10 @@ class PodLeadLoop:
         if resp.type == ResponseType.TOOL_CALL:
             tool_name = resp.tool_name
             args = resp.tool_params or {}
-
-            if tool_name == "delegate_task":
+            
+            if tool_name == "answer_user":
+                response_text = args.get("text", "")
+            elif tool_name == "delegate_code_writing_task" or tool_name == "delegate_task":
                 subtask = args.get("subtask", "Feature implementation task")
                 target_agent_raw = args.get("target_agent_id")
                 target_agent = parse_uuid(target_agent_raw) if target_agent_raw and str(target_agent_raw).strip() else None
@@ -235,8 +246,137 @@ class PodLeadLoop:
             "worker_run": worker_result,
             "supervisor_notes": {},
         }
+    async def process_user_message_stream(
+        self,
+        pod_id: str | UUIDType,
+        user_message: str,
+        project_root: str | None = None,
+    ):
+        """Streaming generator for user message."""
+        pod_id_str = str(pod_id)
 
+        async with async_session_factory() as session:
+            stmt = select(FeaturePodModel).where(FeaturePodModel.id == pod_id_str)
+            res = await session.execute(stmt)
+            pod = res.scalar_one_or_none()
+            if not pod:
+                yield f'data: {json.dumps({"type": "error", "message": "Pod not found"})}\n\n'
+                return
 
+            api_key = None
+            if pod.llm_api_key_ref:
+                cred_stmt = select(SourceCredential).where(SourceCredential.ref == pod.llm_api_key_ref)
+                cred_res = await session.execute(cred_stmt)
+                cred = cred_res.scalar_one_or_none()
+                if cred:
+                    api_key = cred.encrypted_value
+
+            llm_config = LLMConfig(
+                id=pod_id_str,
+                provider=pod.llm_provider or "google",
+                model=pod.llm_model or "gemini-2.5-flash",
+                api_key=api_key,
+            )
+
+            # Store user message
+            user_msg_model = PodThreadMessageModel(
+                id=str(uuid4()),
+                pod_id=pod_id_str,
+                role="user",
+                content=user_message,
+            )
+            session.add(user_msg_model)
+            await session.commit()
+
+            hist_stmt = (
+                select(PodThreadMessageModel)
+                .where(PodThreadMessageModel.pod_id == pod_id_str)
+                .order_by(PodThreadMessageModel.created_at.asc())
+                .limit(20)
+            )
+            hist_res = await session.execute(hist_stmt)
+            thread_messages = hist_res.scalars().all()
+
+        # Phase 1: Fast Intent Classification
+        yield f'data: {json.dumps({"type": "meta", "status": "analyzing_intent", "message": "Analyzing request..."})}\n\n'
+        
+        intent_prompt = (
+            "Classify the intent of the following user message. Respond ONLY with 'CHAT' or 'CODE_TASK'.\n"
+            "CHAT: Greetings, conversational questions, explanations, asking for capabilities.\n"
+            "CODE_TASK: Requests to write code, create files, modify features, or build software.\n"
+            f"Message: {user_message}"
+        )
+        
+        try:
+            intent_resp = await self.llm_interface._call_generic([{"role": "user", "content": intent_prompt}], tools=[], config=llm_config)
+            intent = (intent_resp.text or "").strip().upper()
+        except Exception:
+            intent = "CODE_TASK"  # Fallback
+
+        if "CHAT" in intent:
+            yield f'data: {json.dumps({"type": "meta", "status": "chatting", "message": "Chatting..."})}\n\n'
+            
+            system_prompt = (
+                f"You are RIP (Repo Intel Platform), an elite AI Lead Architect and Agent assigned to the Feature Pod '{pod.name}'.\n"
+                f"Pod Goal: {pod.goal_description or 'Feature development'}\n"
+                f"Git Branch: {pod.branch_name}\n\n"
+                "YOUR CAPABILITIES (TOOLS):\n"
+                "- delegate_code_writing_task: You can spawn parallel worker agents to write or modify code across the repository.\n"
+                "- instruct_worker: You can course-correct actively running workers.\n"
+                "- codebase_search: You automatically scan the codebase context when executing code tasks.\n\n"
+                "CRITICAL INSTRUCTIONS:\n"
+                "- NEVER say you are Qwen, OpenAI, Anthropic, or an AI language model.\n"
+                "- ALWAYS maintain your persona as the RIP Lead Architect for this specific Pod.\n"
+                "- You are currently in a fast-chat mode responding directly to the user. You do not have codebase access in this specific turn, but if the user asks you to write code, you will automatically transition to Execution Mode in the next turn.\n"
+                "- Keep your answers concise, direct, and heavily themed around software engineering and your pod's goal."
+            )
+            formatted_messages = [{"role": "system", "content": system_prompt}]
+            for tm in thread_messages:
+                role = tm.role if tm.role != "lead" else "assistant"
+                if role == "system":
+                    formatted_messages[0]["content"] += f"\n\n[SYSTEM]: {tm.content}"
+                else:
+                    if len(formatted_messages) > 1 and formatted_messages[-1]["role"] == role:
+                        formatted_messages[-1]["content"] += f"\n\n{tm.content}"
+                    else:
+                        formatted_messages.append({"role": role, "content": tm.content})
+                
+            response_text = ""
+            try:
+                async for chunk in self.llm_interface.call_stream(formatted_messages, config=llm_config):
+                    response_text += chunk
+                    yield f'data: {json.dumps({"type": "chunk", "text": chunk})}\n\n'
+                    
+                # Save response to DB
+                async with async_session_factory() as session:
+                    lead_msg_model = PodThreadMessageModel(
+                        id=str(uuid4()),
+                        pod_id=pod_id_str,
+                        role="lead",
+                        content=response_text,
+                        tokens_used=0,
+                    )
+                    session.add(lead_msg_model)
+                    await session.commit()
+                    
+                yield f'data: {json.dumps({"type": "done", "lead_response": response_text})}\n\n'
+            except Exception as e:
+                logger.error("Error in process_user_message_stream Phase 1: %s", e, exc_info=True)
+                yield f'data: {json.dumps({"type": "error", "message": f"Chat failed: {str(e)}"})}\n\n'
+            return
+
+        # Phase 2: Code Task (Full Execution)
+        yield f'data: {json.dumps({"type": "meta", "status": "delegating", "message": "Analyzing repository to orchestrate code changes..."})}\n\n'
+        
+        # Heavy execution loop
+        try:
+            result = await self.process_user_message(pod_id, user_message, project_root, skip_user_msg_db=True)
+            yield f'data: {json.dumps({"type": "worker_spawned", "worker_run": result.get("worker_run"), "lead_response": result.get("lead_response")})}\n\n'
+        except Exception as e:
+            logger.error("Error in process_user_message_stream Phase 2: %s", e, exc_info=True)
+            yield f'data: {json.dumps({"type": "error", "message": f"Execution failed: {str(e)}"})}\n\n'
+            
+        return
 _lead_loop_instance: PodLeadLoop | None = None
 
 
