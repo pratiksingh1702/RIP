@@ -101,8 +101,8 @@ class AlertsEngine:
         # 4. Fuzzy Tolerance Review Alert
         if report.tier2_fuzzy_count > 0 and "fuzzy_spike" not in existing_categories:
             fuzzy_volume = sum(
-                m.settlement.net_amount for m in report.matched_pairs
-                if m.tier.value == "tier2_fuzzy"
+                m.settlement_net for m in report.matches
+                if m.match_tier.value == "tier2_fuzzy_tolerance"
             )
             generated.append(
                 FinancialAlert(

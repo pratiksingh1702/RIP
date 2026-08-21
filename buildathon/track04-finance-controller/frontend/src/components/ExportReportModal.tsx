@@ -6,8 +6,6 @@ import {
   FileSpreadsheet,
   Download,
   ExternalLink,
-  BookOpen,
-  ArrowUpRight,
   ShieldCheck,
 } from 'lucide-react';
 

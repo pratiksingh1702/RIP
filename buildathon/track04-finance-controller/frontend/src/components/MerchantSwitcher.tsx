@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useTenantStore } from '../store/useTenantStore';
-import { Building2, ChevronDown, Check, ShieldCheck, Clock, UserCheck } from 'lucide-react';
+import { Building2, ChevronDown, Check, ShieldCheck, Clock } from 'lucide-react';
 
 export const MerchantSwitcher: React.FC = () => {
   const { activeMerchantId, activeRole, setActiveMerchantId, setActiveRole } = useTenantStore();

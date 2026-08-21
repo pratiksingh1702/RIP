@@ -36,7 +36,45 @@
 - [x] Native MCP Stdio Server in `mcp/server.py` (`fin mcp`) exposing 10 deep tools for Claude Desktop / Cursor
 - [x] Interactive visual dashboard and REST API on Port 8010 (`fin serve`)
 - [x] Automated Benchmark Suite in `eval/run_benchmarks.py` (`fin benchmark`)
-- [x] Unit tests in `tests/test_reconciler.py` (Passed ✔)
+- [x] Unit tests in `tests/test_reconciler.py` and `tests/test_enterprise_features.py` (Passed ✔)
 
-## Phase 7: Documentation & Failure/Recovery Narrative
+## Phase 7: Documentation & Packaging
 - [x] Comprehensive `README.md` with full CLI reference, MCP integration schema, and failure/recovery breakdown
+- [x] Hatchling wheel packaging fix with force-included `app.py` and `static_dist/` for clean `uv tool install`
+
+## Phase 8: Production Frontend Architecture (Vite + React 19 + TypeScript)
+- [x] Replaced inline HTML with modular React 19 + TypeScript + Tailwind CSS application in `frontend/`
+- [x] Component-driven UI: `StatCard`, `Badge`, `DataTable`, `Modal`, `ToastProvider`, `Skeleton`, `Sidebar`, `Layout`
+- [x] Collapsible sidebar navigation with state persistence in `useSidebarStore`
+- [x] Minimalist full-width AI Chat with floating prompt bar and instant pre-filled chips
+- [x] Live LLM Connection Probe in Settings screen (`POST /api/config/test`) with latency readout (ms) and status feedback
+
+## Phase 9: Real-Time Alerts & Notification Center (`engine/alerts_engine.py`)
+- [x] Continuous anomaly detection engine for critical MDR fee variance, in-transit capital aging, fuzzy spike review, and close readiness
+- [x] Interactive top bar Notification Bell with unread counter badge and animated flyout drawer (`NotificationCenter.tsx`)
+- [x] 1-Click Acknowledge and Dismiss state management (`GET /api/alerts`, `POST /api/alerts/{id}/acknowledge`, `POST /api/alerts/{id}/dismiss`)
+
+## Phase 10: Multi-Format Reports & Accounting Integrations (`engine/accounting_exporter.py`)
+- [x] Executive Treasury & SOX Sign-Off PDF/HTML printable document (`GET /api/export/report/pdf`)
+- [x] QuickBooks General Ledger Journal Entries CSV export with GST input tax credit receivable mapping
+- [x] Xero Bank Statement Feeds CSV export with 200-REV account code mapping
+- [x] Zoho Books Banking Feed CSV export with 18% GST rate breakdown
+- [x] Top-bar "Export Reports" modal (`ExportReportModal.tsx`) with 1-click downloads
+
+## Phase 11: Historical Batch Comparison & Trend Analysis (`engine/trend_analyzer.py`)
+- [x] Period-over-period variance engine tracking Day-over-Day (DoD), Week-over-Week (WoW), and Month-over-Month (MoM) metrics
+- [x] Auto-Match rate delta (±%), gateway fee drag drift (basis points), volume growth, and settlement velocity
+- [x] Dedicated Historical Batch Comparison screen (`BatchTrends.tsx`) mounted at `/trends`
+
+## Phase 12: ML Smart Suggestions & Actionable Financial Advisor (`engine/smart_advisor.py`)
+- [x] Pattern recognition engine detecting high-ROI financial actions with estimated annual INR savings
+- [x] UPI AutoPay recurring mandate migration recommendation (+₹79,560/yr ROI)
+- [x] Weekend liquidity acceleration via T+0 Friday payout cutoff (+₹32,400/yr value)
+- [x] Automated gateway MDR variance clawback dispute claims
+- [x] Embedded Smart Advisor widget on Overview screen with 1-click execution
+
+## Phase 13: Enterprise Multi-Tenant Architecture & RBAC (`engine/multi_tenant.py`)
+- [x] `TenantManager` with merchant registration, KYC verification statuses (`verified`, `pending_review`, `action_required`), and contract tiers
+- [x] Strict partition scoping for ledgers, settlements, forecasts, and alerts
+- [x] Role-Based Access Control (`finance_admin` cross-merchant audit vs `merchant_viewer` tenant isolation)
+- [x] Top bar `MerchantSwitcher.tsx` for seamless multi-tenant switching and RBAC role toggling

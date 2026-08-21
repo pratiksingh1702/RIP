@@ -29,7 +29,6 @@ export const NotificationCenter: React.FC = () => {
   });
 
   const activeAlerts = alerts.filter((a) => a.status === 'active');
-  const acknowledgedAlerts = alerts.filter((a) => a.status === 'acknowledged');
 
   const ackMutation = useMutation({
     mutationFn: (alertId: string) => api.acknowledgeAlert(alertId, activeMerchantId),

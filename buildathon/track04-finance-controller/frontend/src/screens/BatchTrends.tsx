@@ -7,7 +7,6 @@ import {
   TrendingDown,
   Clock,
   ShieldCheck,
-  AlertCircle,
   Percent,
   RefreshCw,
   Zap,
@@ -17,7 +16,7 @@ import type { PeriodMetrics } from '../types/api';
 export const BatchTrends: React.FC = () => {
   const { activeMerchantId } = useTenantStore();
 
-  const { data: trends, isLoading, refetch, isFetching } = useQuery({
+  const { data: trends, refetch, isFetching } = useQuery({
     queryKey: ['trends', activeMerchantId],
     queryFn: () => api.getTrendComparison(activeMerchantId),
   });
