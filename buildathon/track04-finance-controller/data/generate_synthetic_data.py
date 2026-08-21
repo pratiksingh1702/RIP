@@ -270,11 +270,11 @@ def generate_dataset(total_records: int = 100, seed: int = 42) -> tuple[list[dic
     return ledger_rows, settlement_rows, ground_truth
 
 
-def save_csv_and_json(data_dir: Path | None = None) -> None:
+def save_csv_and_json(data_dir: Path | None = None, total_records: int = 100) -> None:
     target_dir = data_dir or DATA_DIR
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    ledger_rows, settlement_rows, ground_truth = generate_dataset()
+    ledger_rows, settlement_rows, ground_truth = generate_dataset(total_records=total_records)
 
     # Write ledger.csv
     ledger_path = target_dir / "ledger.csv"
