@@ -96,3 +96,7 @@ pay_s_0018,merch_003,27179.38,543.59,97.85,26537.94,2026-08-16,UTR202608479580,S
 pay_s_0055,merch_003,15319.25,306.38,55.15,14957.72,2026-08-06,UTR202608221035,Settlement payout for txn_l_0055 Order: ord_1055,txn_l_0055
 pay_s_0083,merch_003,17037.99,340.76,61.34,16635.89,2026-08-03,UTR202608418635,RZP*PAYOUT BATCH_83_ENT_SUB_INR,
 pay_s_0011,merch_001,43390.94,867.82,156.21,42366.91,2026-08-15,UTR202608766563,Settlement payout for txn_l_0011 Order: ord_1011,txn_l_0011
+pay_live_14f2e926,merch_001,50000.0,995.0,179.1,48825.9,2026-08-22,UTR8B7E6D7B19F3,Settlement for Enterprise SaaS Cloud Annual Subscription,txn_live_c1b58f67
+pay_live_6a87d02b,merch_001,75000.0,1492.5,268.65,73238.85,2026-08-22,UTR0FDC15777A19,Settlement for Q3 Enterprise License Upgrade,txn_live_9a40f4a5
+pay_live_3c8973b8,merch_001,75000.0,1492.5,268.65,73238.85,2026-08-22,UTR4549285DB28B,Settlement for Q3 Enterprise License Upgrade,txn_live_7c936197
+pay_live_fd25743d,merch_001,75000.0,1492.5,268.65,73238.85,2026-08-22,UTR6005530188A2,Settlement for Q3 Enterprise License Upgrade,txn_live_78fe17fc

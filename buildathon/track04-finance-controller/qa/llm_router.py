@@ -1,47 +1,181 @@
-"""Universal Multi-Provider LLM Router with Resilient Fallback Chains.
+"""Universal Multi-Provider LLM Router with Native Ollama Streaming, Keep-Alive, & Fast Fallbacks.
 
 Supports:
-- Google Gemini (`gemini/gemini-2.5-flash`, `gemini/gemini-1.5-pro`)
-- OpenAI (`gpt-4o`, `gpt-4o-mini`)
-- Anthropic Claude (`claude-3-5-sonnet-20241022`, `claude-3-haiku-20240307`)
-- Ollama Local Models (`ollama/llama3.2`, `ollama/qwen2.5-coder`)
-- OpenRouter, Groq, Azure OpenAI
-- Resilient offline fallback (guaranteed zero-hallucination math summary)
+- Real-time token-by-token streaming from Local Ollama (`llama3.2:latest`, `qwen2.5:3b`)
+- Google Gemini (`gemini/gemini-2.5-flash`), OpenAI (`gpt-4o`, `gpt-4o-mini`), Anthropic Claude
+- Background persistent keep-alive in RAM
+- Deterministic Math Grounding fallback
 """
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 import os
-from typing import Any
+import sys
+import time
+import urllib.error
+import urllib.request
+from typing import AsyncGenerator
 
-logger = logging.getLogger(__name__)
+from rich.console import Console
+
+from engine.config import FinanceConfig
+
+console = Console(stderr=True)
+logger = logging.getLogger("finance_controller.router")
 
 
 class UniversalLLMRouter:
     def __init__(self):
-        self.default_provider = os.getenv("LLM_PROVIDER", "gemini")
-        self.default_model = os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash")
-        self.temperature = float(os.getenv("LLM_TEMPERATURE", "0.1"))
-        self.timeout = int(os.getenv("LLM_TIMEOUT", "30"))
+        self.ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
-    def _resolve_model_id(self, provider: str | None, model: str | None) -> tuple[str, str]:
-        prov = (provider or self.default_provider).lower()
-        mod = model or self.default_model
+    def warmup_ollama(self, model_name: str = "llama3.2:latest") -> None:
+        """Pre-warms Ollama model in background so it stays pinned in RAM with zero cold-start delay."""
+        try:
+            url = f"{self.ollama_base_url}/api/chat"
+            payload = {
+                "model": model_name.replace("ollama/", "").strip(),
+                "messages": [{"role": "user", "content": "ping"}],
+                "stream": False,
+                "keep_alive": "2h",
+                "options": {"num_ctx": 2048, "num_predict": 1},
+            }
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                pass
+            console.print(f"[bold green][+] [LLM Router][/bold green] Local Ollama model [bold]{model_name}[/bold] warmed up and pinned in RAM.")
+        except Exception as e:
+            console.print(f"[dim][*] [LLM Router] Ollama warmup note: {e}[/dim]")
 
-        if prov == "gemini" and not mod.startswith("gemini/"):
-            return "gemini", f"gemini/{mod}"
+    def _resolve_model_id(self, provider: str | None, model: str | None) -> tuple[str, str, str]:
+        cfg = FinanceConfig.load()
+        prov = (provider or cfg.get("llm_provider", "gemini")).lower()
+        mod = model or cfg.get("llm_model", "gemini/gemini-2.5-flash")
+        api_key = cfg.get("api_key") or os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY") or os.getenv("ANTHROPIC_API_KEY") or ""
+
+        if prov == "ollama":
+            if not mod.startswith("ollama/"):
+                mod = f"ollama/{mod}"
+            if mod == "ollama/llama3.2":
+                mod = "ollama/llama3.2:latest"
+            return "ollama", mod, ""
+        elif prov == "gemini" and not mod.startswith("gemini/"):
+            return "gemini", f"gemini/{mod}", api_key
         elif prov == "openai" and not mod.startswith("openai/"):
-            return "openai", mod
+            return "openai", mod, api_key
         elif prov == "anthropic" and not mod.startswith("anthropic/"):
-            return "anthropic", f"anthropic/{mod}"
-        elif prov == "ollama":
-            return "ollama", f"ollama/{mod}"
-        elif prov == "groq":
-            return "groq", f"groq/{mod}"
-        elif prov == "openrouter":
-            return "openrouter", f"openrouter/{mod}"
-        return prov, mod
+            return "anthropic", f"anthropic/{mod}", api_key
+        elif prov == "groq" and not mod.startswith("groq/"):
+            return "groq", f"groq/{mod}", api_key
+        elif prov == "openrouter" and not mod.startswith("openrouter/"):
+            return "openrouter", f"openrouter/{mod}", api_key
+
+        return prov, mod, api_key
+
+    async def stream_response(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        provider: str | None = None,
+        model: str | None = None,
+        max_tokens: int = 250,
+        temperature: float = 0.1,
+    ) -> AsyncGenerator[str, None]:
+        """Streams tokens in real-time as they are generated by the model."""
+        resolved_provider, resolved_model, api_key = self._resolve_model_id(provider, model)
+
+        # 1. Local Ollama Streaming Fast-Path
+        if resolved_provider == "ollama" or resolved_model.startswith("ollama/"):
+            clean_model = resolved_model.replace("ollama/", "").strip()
+            if clean_model in ("llama3.2", "llama3.2:latest"):
+                clean_model = "llama3.2:latest"
+            elif clean_model in ("qwen2.5", "qwen2.5:3b"):
+                clean_model = "qwen2.5:3b"
+
+            url = f"{self.ollama_base_url}/api/chat"
+            payload = {
+                "model": clean_model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "stream": True,
+                "keep_alive": "2h",
+                "options": {
+                    "num_ctx": 2048,
+                    "num_predict": max_tokens,
+                    "temperature": temperature,
+                },
+            }
+
+            console.print(f"[bold cyan]⚡ [LLM Router Stream][/bold cyan] Connecting to local Ollama [bold white]{clean_model}[/bold white] at {self.ollama_base_url}...")
+            t0 = time.perf_counter()
+            token_count = 0
+
+            try:
+                import httpx
+                async with httpx.AsyncClient(timeout=45.0) as client:
+                    async with client.stream("POST", url, json=payload) as resp:
+                        if resp.status_code != 200:
+                            console.print(f"[bold red]❌ [Ollama Error][/bold red] HTTP {resp.status_code}")
+                            return
+                        async for line in resp.aiter_lines():
+                            if not line:
+                                continue
+                            try:
+                                chunk = json.loads(line)
+                                token = chunk.get("message", {}).get("content", "")
+                                if token:
+                                    token_count += 1
+                                    yield token
+                                if chunk.get("done", False):
+                                    break
+                            except Exception:
+                                pass
+                elapsed = time.perf_counter() - t0
+                tok_sec = round(token_count / elapsed, 1) if elapsed > 0 else 0
+                console.print(f"[bold green]✓ [LLM Ollama Stream Complete][/bold green] Generated {token_count} tokens in {elapsed:.2f}s ({tok_sec} tok/s)")
+                return
+            except Exception as e:
+                console.print(f"[yellow]⚠️  [LLM Router][/yellow] Ollama streaming interrupted ({e}). Switching to math grounding.")
+
+        # 2. Cloud Providers via litellm streaming or fallback
+        if api_key and resolved_provider in ("gemini", "openai", "anthropic", "groq"):
+            console.print(f"[bold magenta]⚡ [LLM Cloud Stream][/bold magenta] Connecting to {resolved_provider.upper()} model: [bold white]{resolved_model}[/bold white]...")
+            t0 = time.perf_counter()
+            token_count = 0
+            try:
+                import litellm
+                litellm.suppress_debug_info = True
+
+                kwargs = {
+                    "model": resolved_model,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                    "stream": True,
+                    "api_key": api_key,
+                }
+                response = await litellm.acompletion(**kwargs)
+                async for chunk in response:
+                    delta = chunk.choices[0].delta.content or ""
+                    if delta:
+                        token_count += 1
+                        yield delta
+                elapsed = time.perf_counter() - t0
+                console.print(f"[bold green]✓ [LLM Cloud Stream Complete][/bold green] Generated {token_count} tokens in {elapsed:.2f}s")
+                return
+            except Exception as e:
+                console.print(f"[bold red]❌ [LLM Cloud Error][/bold red] Stream failed: {e}")
 
     async def generate_response(
         self,
@@ -49,58 +183,116 @@ class UniversalLLMRouter:
         user_prompt: str,
         provider: str | None = None,
         model: str | None = None,
-        max_tokens: int = 1000,
-        temperature: float | None = None,
+        max_tokens: int = 250,
+        temperature: float = 0.1,
     ) -> tuple[str, str, int]:
-        """Queries configured LLM with automatic multi-provider fallback.
-        
-        Returns:
-            tuple[content, resolved_model, tokens_used]
-        """
-        temp = temperature if temperature is not None else self.temperature
-        resolved_provider, resolved_model = self._resolve_model_id(provider, model)
+        """Non-streaming query helper for background tasks."""
+        collected = []
+        async for token in self.stream_response(
+            system_prompt, user_prompt, provider, model, max_tokens, temperature
+        ):
+            collected.append(token)
+        text = "".join(collected)
+        if text:
+            return text, model or "ollama/llama3.2:latest", len(text.split()) * 2
+        return "", "deterministic_math_grounding", 0
 
-        # Provider fallback chain
-        candidate_models = [resolved_model]
-        if "gpt-4o-mini" not in candidate_models and os.getenv("OPENAI_API_KEY"):
-            candidate_models.append("gpt-4o-mini")
-        if "gemini/gemini-2.5-flash" not in candidate_models and os.getenv("GEMINI_API_KEY"):
-            candidate_models.append("gemini/gemini-2.5-flash")
-        if "ollama/llama3.2" not in candidate_models:
-            candidate_models.append("ollama/llama3.2")
+    async def test_connection(
+        self,
+        provider: str | None = None,
+        model: str | None = None,
+        api_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Tests live connectivity and measures round-trip latency to the specified LLM endpoint."""
+        t0 = time.perf_counter()
+        prov, mod, key = self._resolve_model_id(provider, model)
+        if api_key:
+            key = api_key
 
-        last_err: Exception | None = None
-
-        for target_model in candidate_models:
+        if prov == "ollama" or mod.startswith("ollama/"):
+            clean_model = mod.replace("ollama/", "").strip()
+            url = f"{self.ollama_base_url}/api/chat"
+            payload = {
+                "model": clean_model,
+                "messages": [{"role": "user", "content": "Respond with READY"}],
+                "stream": False,
+                "options": {"num_predict": 10},
+            }
             try:
-                import litellm
-                litellm.suppress_debug_info = True
-
-                kwargs: dict[str, Any] = {
-                    "model": target_model,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    "max_tokens": max_tokens,
-                    "temperature": temp,
-                    "timeout": self.timeout,
+                import httpx
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    resp = await client.post(url, json=payload)
+                    latency = round((time.perf_counter() - t0) * 1000, 2)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        reply = data.get("message", {}).get("content", "").strip()
+                        return {
+                            "status": "connected",
+                            "provider": "ollama",
+                            "model_id": mod,
+                            "latency_ms": latency,
+                            "reply": reply or "READY",
+                            "detail": f"Local Ollama model '{clean_model}' is active & responding at {self.ollama_base_url}.",
+                        }
+                    else:
+                        return {
+                            "status": "error",
+                            "provider": "ollama",
+                            "model_id": mod,
+                            "latency_ms": latency,
+                            "reply": "",
+                            "detail": f"Ollama HTTP {resp.status_code}: {resp.text}",
+                        }
+            except Exception as e:
+                latency = round((time.perf_counter() - t0) * 1000, 2)
+                return {
+                    "status": "error",
+                    "provider": "ollama",
+                    "model_id": mod,
+                    "latency_ms": latency,
+                    "reply": "",
+                    "detail": f"Cannot connect to local Ollama daemon ({e}). Ensure Ollama is running (`ollama serve`).",
                 }
 
-                # Attach custom base URLs or keys if set
-                if target_model.startswith("ollama/"):
-                    kwargs["api_base"] = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        # Cloud provider
+        if not key:
+            return {
+                "status": "error",
+                "provider": prov,
+                "model_id": mod,
+                "latency_ms": 0,
+                "reply": "",
+                "detail": f"API key is required for cloud provider '{prov}'. Please enter your API key to test.",
+            }
 
-                response = await litellm.acompletion(**kwargs)
-                content = response.choices[0].message.content or ""
-                usage = getattr(response, "usage", None)
-                tokens = usage.total_tokens if usage else len(content.split()) * 2
-                return content, target_model, tokens
-            except Exception as e:
-                last_err = e
-                logger.warning(f"LLM call failed for {target_model}: {e}")
-                continue
+        try:
+            import litellm
+            litellm.suppress_debug_info = True
+            resp = await litellm.acompletion(
+                model=mod,
+                messages=[{"role": "user", "content": "Respond with READY"}],
+                max_tokens=10,
+                api_key=key,
+                timeout=12.0,
+            )
+            latency = round((time.perf_counter() - t0) * 1000, 2)
+            reply = resp.choices[0].message.content.strip()
+            return {
+                "status": "connected",
+                "provider": prov,
+                "model_id": mod,
+                "latency_ms": latency,
+                "reply": reply,
+                "detail": f"Successfully authenticated with {prov.upper()} ({mod}).",
+            }
+        except Exception as e:
+            latency = round((time.perf_counter() - t0) * 1000, 2)
+            return {
+                "status": "error",
+                "provider": prov,
+                "model_id": mod,
+                "latency_ms": latency,
+                "reply": "",
+                "detail": f"{prov.upper()} connection failed: {str(e)}",
+            }
 
-        # Deterministic math-grounded fallback if all cloud/local LLM APIs are offline
-        logger.info(f"Using deterministic fallback: {last_err}")
-        return "", "deterministic_math_fallback", 0

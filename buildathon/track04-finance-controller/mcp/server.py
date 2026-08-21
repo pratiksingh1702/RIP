@@ -21,6 +21,7 @@ if PROJECT_ROOT not in sys.path:
 from engine.auto_audit import AutoAuditAgent
 from engine.disputes import DisputeManager
 from engine.fee_rules import DEFAULT_FEE_SCHEDULES, PaymentInstrument
+from engine.forecaster import ForwardCashForecaster
 from engine.merchants import MerchantManager
 from engine.models import LedgerRecord, SettlementRecord
 from engine.payout_engine import PayoutEngine
@@ -35,6 +36,7 @@ audit_agent = AutoAuditAgent()
 merchant_mgr = MerchantManager()
 dispute_mgr = DisputeManager()
 payout_engine = PayoutEngine()
+forecaster = ForwardCashForecaster()
 
 
 def _get_records():
@@ -228,6 +230,24 @@ TOOLS_METADATA = [
             },
             "required": ["amount"]
         }
+    },
+    {
+        "name": "finance_get_forecast",
+        "description": "Project future cash position and bank balance over a 7-day to 30-day horizon. Incorporates current liquid balance, pending ledger receivables by payment rail lag (UPI T+0, Debit T+1, Credit T+2), dynamic MDR fee deductions + 18% GST, and Indian RBI Bank Holiday / weekend clearing rollovers.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "horizon_days": {
+                    "type": "integer",
+                    "description": "Forecast horizon in days (default: 7, max: 30)"
+                },
+                "merchant_id": {
+                    "type": "string",
+                    "description": "Optional merchant ID filter (e.g. merch_001)"
+                }
+            },
+            "required": []
+        }
     }
 ]
 
@@ -357,6 +377,31 @@ def handle_tool_call(name: str, args: dict[str, Any]) -> dict[str, Any]:
             f"- **GST on Processing Fee (18%):** INR {gst:,.2f}\n"
             f"- **Total Deduction:** INR {total_ded:,.2f}\n"
             f"- **Net Merchant Settlement:** INR {net:,.2f}"
+        )
+        return {"content": [{"type": "text", "text": res_text}], "isError": False}
+
+    elif name == "finance_get_forecast":
+        horizon = int(args.get("horizon_days", 7))
+        m_id = args.get("merchant_id")
+        report = asyncio.run(reconciler.reconcile_batch(ledger, settle))
+        fc = forecaster.calculate_forecast(report, horizon_days=horizon, merchant_id=m_id)
+
+        rows_md = "\n".join([
+            f"- **Day {p.day_offset} ({p.day_name}, {p.forecast_date}):** Net Settlement: +INR {p.projected_net_settlement_inr:,.2f} | **Projected Ending Balance:** INR {p.ending_balance_inr:,.2f} {'[HOLIDAY / WEEKEND]' if p.is_bank_holiday else ''}"
+            for p in fc.daily_projections
+        ])
+        alerts_md = "\n".join([f"- **[{a.severity}]** {a.title}: {a.description}" for a in fc.alerts]) or "None"
+
+        res_text = (
+            f"### {fc.forecast_horizon_days}-Day Forward Cash Forecast\n"
+            f"- **Current Verified Liquid Balance:** INR {fc.current_liquid_balance_inr:,.2f}\n"
+            f"- **Projected Ending Balance ({fc.forecast_horizon_days} Days):** INR {fc.projected_ending_balance_inr:,.2f}\n"
+            f"- **Net Liquidity Change:** INR {fc.net_liquidity_change_inr:+,.2f}\n"
+            f"- **Total Inflows Expected:** INR {fc.total_projected_inflow_inr:,.2f}\n"
+            f"- **Total Fee Deductions (MDR + GST):** INR {fc.total_projected_fee_drag_inr:,.2f}\n\n"
+            f"#### Day-by-Day Projection:\n{rows_md}\n\n"
+            f"#### Treasury & Clearing Alerts:\n{alerts_md}\n\n"
+            f"**Recommendation:** {fc.treasury_recommendation}"
         )
         return {"content": [{"type": "text", "text": res_text}], "isError": False}
 

@@ -37,6 +37,7 @@ from rich.table import Table
 from engine.auto_audit import AutoAuditAgent
 from engine.config import FinanceConfig
 from engine.disputes import DisputeManager
+from engine.forecaster import ForwardCashForecaster
 from engine.merchants import MerchantManager
 from engine.models import LedgerRecord, SettlementRecord
 from engine.payout_engine import PayoutEngine
@@ -55,6 +56,7 @@ audit_agent = AutoAuditAgent()
 merchant_mgr = MerchantManager()
 dispute_mgr = DisputeManager()
 payout_engine = PayoutEngine()
+forecaster = ForwardCashForecaster()
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -479,7 +481,64 @@ def disputes(
 
 
 # =============================================================================
-# 12. Benchmark Command
+# 12. Forward Cash Forecast Command (`fin forecast`)
+# =============================================================================
+@app.command("forecast")
+def forecast(
+    days: int = typer.Option(7, "--days", "-d", help="Forecast horizon in days (e.g. 7, 14, 30)"),
+    merchant: Optional[str] = typer.Option(None, "--merchant", "-m", help="Filter forecast for a specific merchant ID"),
+):
+    """Project future daily cash positions incorporating clearing cycles and RBI bank holidays."""
+    ledger, settle = _get_records()
+    report = asyncio.run(reconciler.reconcile_batch(ledger, settle))
+    fc = forecaster.calculate_forecast(report, horizon_days=days, merchant_id=merchant)
+
+    console.print(Panel.fit(
+        f"[bold white]{fc.forecast_horizon_days}-Day Forward Cash Forecast[/bold white]\n"
+        f"[dim]Starting Verified Balance: INR {fc.current_liquid_balance_inr:,.2f}[/dim]",
+        style="bold black on white",
+    ))
+
+    table = Table(title=f"[*] Day-by-Day Cash Position Forecast ({fc.forecast_horizon_days} Days)")
+    table.add_column("Day", style="cyan", justify="center")
+    table.add_column("Date", style="magenta")
+    table.add_column("Day Name", style="white")
+    table.add_column("Expected Gross", style="bold white", justify="right")
+    table.add_column("MDR Fee Drag", style="red", justify="right")
+    table.add_column("Net Settlement", style="green", justify="right")
+    table.add_column("Projected Balance", style="bold green", justify="right")
+    table.add_column("Clearing Status", style="yellow")
+
+    for p in fc.daily_projections:
+        status_str = f"[bold green]{p.settlement_status}[/bold green]"
+        if p.is_bank_holiday:
+            status_str = f"[bold red]{p.holiday_reason or 'HOLIDAY'}[/bold red]"
+
+        table.add_row(
+            f"Day {p.day_offset}",
+            p.forecast_date,
+            p.day_name,
+            f"INR {p.expected_gross_sales_inr:,.2f}",
+            f"INR {p.projected_fee_deductions_inr:,.2f}",
+            f"+INR {p.projected_net_settlement_inr:,.2f}",
+            f"INR {p.ending_balance_inr:,.2f}",
+            status_str,
+        )
+
+    console.print(table)
+
+    # Alerts
+    if fc.alerts:
+        console.print("\n[bold yellow][!] Forward Treasury & Clearing Alerts:[/bold yellow]")
+        for a in fc.alerts:
+            console.print(f"  - [{a.severity}] [bold]{a.title}[/bold]: {a.description}")
+            console.print(f"    [dim]Action: {a.recommended_action}[/dim]")
+
+    console.print(f"\n[bold green][+] Treasury Guidance:[/bold green] {fc.treasury_recommendation}")
+
+
+# =============================================================================
+# 13. Benchmark Command
 # =============================================================================
 @app.command("benchmark")
 def benchmark():
@@ -496,11 +555,13 @@ def serve(
     port: int = typer.Option(8010, "--port", "-p", help="Server port number"),
     host: str = typer.Option("0.0.0.0", "--host", "-h", help="Host binding address"),
 ):
-    app_dir = Path(__file__).resolve().parent.parent
-    if str(app_dir) not in sys.path:
-        sys.path.insert(0, str(app_dir))
-    import uvicorn
+    for p in [Path.cwd(), Path(__file__).resolve().parent.parent, Path(__file__).resolve().parent]:
+        if p.exists() and str(p) not in sys.path:
+            sys.path.insert(0, str(p))
+
     from app import app as fastapi_app
+    import uvicorn
+
     uvicorn.run(fastapi_app, host=host, port=port)
 
 

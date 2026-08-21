@@ -81,3 +81,38 @@ async def test_reconciliation_detects_exceptions():
     assert report.exception_count == 1
     assert report.exceptions[0].record_type == "unmatched_ledger"
     assert report.exceptions[0].source_id == "txn_orphan"
+
+
+@pytest.mark.asyncio
+async def test_forward_cash_forecaster():
+    from engine.forecaster import ForwardCashForecaster
+    forecaster = ForwardCashForecaster()
+
+    ledger = [
+        LedgerRecord(
+            txn_id="txn_001", merchant_id="merch_001", amount=10000.0,
+            txn_date="2026-08-01", description="Credit Card Purchase"
+        ),
+        LedgerRecord(
+            txn_id="txn_pending", merchant_id="merch_001", amount=5000.0,
+            txn_date="2026-08-01", description="Pending UPI Payment"
+        ),
+    ]
+    settlement = [
+        SettlementRecord(
+            payout_ref="pay_001", merchant_id="merch_001", gross_amount=10000.0,
+            fee_deducted=234.82, net_amount=9765.18, settlement_date="2026-08-02",
+            description="Credit Card Purchase", matched_txn_id="txn_001"
+        )
+    ]
+
+    engine = ReconciliationEngine()
+    report = await engine.reconcile_batch(ledger, settlement)
+
+    forecast_report = forecaster.calculate_forecast(report, horizon_days=7)
+
+    assert forecast_report.forecast_horizon_days == 7
+    assert len(forecast_report.daily_projections) == 7
+    assert forecast_report.current_liquid_balance_inr == 9765.18
+    assert forecast_report.projected_ending_balance_inr > 9765.18
+    assert len(forecast_report.alerts) > 0

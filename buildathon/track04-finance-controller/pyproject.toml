@@ -33,6 +33,10 @@ financectl = "cli.financectl:app"
 [tool.hatch.build.targets.wheel]
 packages = ["cli", "engine", "qa", "eval", "data"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"app.py" = "app.py"
+"static_dist" = "static_dist"
+
 [dependency-groups]
 dev = [
     "pytest>=8.2.0",

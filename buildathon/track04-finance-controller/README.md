@@ -102,9 +102,16 @@ fin config --provider gemini --key your-gemini-key --model gemini-2.5-flash
 fin config --provider ollama --model ollama/llama3.2
 ```
 
-### 10. Launch Interactive Web Dashboard (Port 8010)
+### 10. Build Frontend & Launch Operations OS Dashboard (Port 8010)
 ```bash
-fin serve
+# 1. Build Vite + React + TypeScript Frontend (outputs to static_dist/)
+cd frontend
+npm install
+npm run build
+cd ..
+
+# 2. Launch FastAPI Server with React SPA (Static Files + SSE Streaming)
+fin serve --port 8010
 ```
 
 ### 11. Run Automated Benchmarks

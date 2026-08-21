@@ -25,7 +25,6 @@ class EmbeddingPipeline:
         self._tokenizer = None
         self._use_onnx = False
         self._init_cache()
-        self._init_model()
 
     def _init_cache(self) -> None:
         self.cache_db.parent.mkdir(parents=True, exist_ok=True)
@@ -39,20 +38,6 @@ class EmbeddingPipeline:
                 )
             """)
             conn.commit()
-
-    def _init_model(self) -> None:
-        # Try ONNX first for fast local inference
-        try:
-            from optimum.onnxruntime import ORTModelForFeatureExtraction
-            from transformers import AutoTokenizer
-
-            self._model = ORTModelForFeatureExtraction.from_pretrained(
-                self.model_name, export=True
-            )
-            self._tokenizer = AutoTokenizer.from_pretrained(self.model_name)
-            self._use_onnx = True
-        except Exception:
-            self._use_onnx = False
 
     @property
     def fallback_model(self):

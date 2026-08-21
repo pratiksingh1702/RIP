@@ -96,3 +96,7 @@ txn_l_0090,merch_002,29450.96,2026-08-03,ord_1090,Razorpay PG Settlement for Bat
 txn_l_0023,merch_003,37668.45,2026-08-11,ord_1023,Annual SaaS Subscription Plan [Apex Cloud Solutions],INR,Customer_23
 txn_l_0029,merch_001,48910.23,2026-08-05,ord_1029,Hardware POS Terminal Purchase [UrbanStore Electronics],INR,Customer_29
 txn_l_0055,merch_003,15319.25,2026-08-04,ord_1055,Hardware POS Terminal Purchase [Apex Cloud Solutions],INR,Customer_55
+txn_live_c1b58f67,merch_001,50000.0,2026-08-21,ord_58f2f0,Enterprise SaaS Cloud Annual Subscription,INR,Customer
+txn_live_9a40f4a5,merch_001,75000.0,2026-08-21,ord_6b0b8b,Q3 Enterprise License Upgrade,INR,Customer
+txn_live_7c936197,merch_001,75000.0,2026-08-21,ord_022c89,Q3 Enterprise License Upgrade,INR,Customer
+txn_live_78fe17fc,merch_001,75000.0,2026-08-21,ord_14c2d0,Q3 Enterprise License Upgrade,INR,Customer
