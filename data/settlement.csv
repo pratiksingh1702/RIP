@@ -1,0 +1,98 @@
+payout_ref,merchant_id,gross_amount,fee_deducted,tax_deducted,net_amount,settlement_date,utr,description,matched_txn_id
+pay_s_0071,merch_001,7464.78,111.97,20.15,7332.66,2026-08-09,UTR202608444207,NEFT Payout Credit Batch-REF-71 (No internal ID),
+pay_s_0087,merch_001,16351.46,327.03,58.87,15965.56,2026-08-13,UTR202608197923,RZP*PAYOUT BATCH_87_ENT_SUB_INR,
+pay_s_0062,merch_002,17892.78,268.39,48.31,17576.08,2026-08-07,UTR202608233636,NEFT Payout Credit Batch-REF-62 (No internal ID),
+pay_s_0090,merch_002,29450.96,589.02,106.02,28755.92,2026-08-05,UTR202608577538,RZP*PAYOUT BATCH_90_ENT_SUB_INR,
+pay_s_0010,merch_001,2768.31,55.37,9.97,2702.97,2026-08-10,UTR202608183667,Settlement payout for txn_l_0010 Order: ord_1010,txn_l_0010
+pay_s_0084,merch_002,13407.31,268.15,48.27,13090.89,2026-08-13,UTR202608587575,RZP*PAYOUT BATCH_84_ENT_SUB_INR,
+pay_s_0019,merch_001,49867.63,997.35,179.52,48690.76,2026-08-07,UTR202608195325,Settlement payout for txn_l_0019 Order: ord_1019,txn_l_0019
+pay_s_0080,merch_003,12843.39,192.65,34.68,12616.06,2026-08-16,UTR202608410016,NEFT Payout Credit Batch-REF-80 (No internal ID),
+pay_s_0023,merch_003,37668.45,753.37,135.61,36779.47,2026-08-13,UTR202608555884,Settlement payout for txn_l_0023 Order: ord_1023,txn_l_0023
+pay_s_0041,merch_003,49964.48,999.29,179.87,48785.32,2026-08-02,UTR202608274389,Settlement payout for txn_l_0041 Order: ord_1041,txn_l_0041
+pay_s_0072,merch_002,26066.24,390.99,70.38,25604.87,2026-08-11,UTR202608772642,NEFT Payout Credit Batch-REF-72 (No internal ID),
+pay_s_0058,merch_002,12930.5,258.61,46.55,12625.34,2026-08-04,UTR202608969634,Settlement payout for txn_l_0058 Order: ord_1058,txn_l_0058
+pay_s_0035,merch_003,7049.44,140.99,25.38,6883.07,2026-08-18,UTR202608946721,Settlement payout for txn_l_0035 Order: ord_1035,txn_l_0035
+pay_s_0051,merch_003,15349.86,307.0,55.26,14987.6,2026-08-12,UTR202608109767,Settlement payout for txn_l_0051 Order: ord_1051,txn_l_0051
+pay_s_0040,merch_001,43787.05,875.74,157.63,42753.68,2026-08-04,UTR202608153045,Settlement payout for txn_l_0040 Order: ord_1040,txn_l_0040
+pay_s_0015,merch_001,11837.88,236.76,42.62,11558.5,2026-08-04,UTR202608520651,Settlement payout for txn_l_0015 Order: ord_1015,txn_l_0015
+pay_s_0027,merch_001,6037.45,120.75,21.73,5894.97,2026-08-14,UTR202608351083,Settlement payout for txn_l_0027 Order: ord_1027,txn_l_0027
+pay_s_0081,merch_003,10091.51,201.83,36.33,9853.35,2026-08-16,UTR202608797229,RZP*PAYOUT BATCH_81_ENT_SUB_INR,
+pay_s_0076,merch_003,4353.73,65.31,11.76,4276.66,2026-08-09,UTR202608146542,NEFT Payout Credit Batch-REF-76 (No internal ID),
+pay_s_0082,merch_002,32092.72,641.85,115.53,31335.34,2026-08-08,UTR202608745414,RZP*PAYOUT BATCH_82_ENT_SUB_INR,
+pay_s_0073,merch_003,12590.67,188.86,33.99,12367.82,2026-08-12,UTR202608220944,NEFT Payout Credit Batch-REF-73 (No internal ID),
+pay_s_0001,merch_003,6010.89,120.22,21.64,5869.03,2026-08-10,UTR202608246316,Settlement payout for txn_l_0001 Order: ord_1001,txn_l_0001
+pay_s_0047,merch_001,3891.81,77.84,14.01,3799.96,2026-08-04,UTR202608523389,Settlement payout for txn_l_0047 Order: ord_1047,txn_l_0047
+pay_s_0021,merch_003,21396.92,427.94,77.03,20891.95,2026-08-05,UTR202608724834,Settlement payout for txn_l_0021 Order: ord_1021,txn_l_0021
+pay_s_0056,merch_001,37249.63,744.99,134.1,36370.54,2026-08-07,UTR202608734210,Settlement payout for txn_l_0056 Order: ord_1056,txn_l_0056
+pay_s_0069,merch_001,8737.37,131.06,23.59,8582.72,2026-08-06,UTR202608140605,NEFT Payout Credit Batch-REF-69 (No internal ID),
+pay_s_0063,merch_001,9939.49,149.09,26.84,9763.56,2026-08-04,UTR202608320281,NEFT Payout Credit Batch-REF-63 (No internal ID),
+pay_s_0022,merch_002,26691.16,533.82,96.09,26061.25,2026-08-02,UTR202608814825,Settlement payout for txn_l_0022 Order: ord_1022,txn_l_0022
+pay_s_0086,merch_002,36749.42,734.99,132.3,35882.13,2026-08-08,UTR202608790855,RZP*PAYOUT BATCH_86_ENT_SUB_INR,
+pay_s_0097,merch_001,2500.0,50.0,9.0,2441.0,2026-08-12,UTR202608254739,Settlement payout for txn_l_0097,txn_l_0097
+pay_s_0012,merch_002,8551.38,171.03,30.79,8349.56,2026-08-14,UTR202608835911,Settlement payout for txn_l_0012 Order: ord_1012,txn_l_0012
+pay_s_0067,merch_001,26561.07,398.42,71.72,26090.93,2026-08-02,UTR202608872343,NEFT Payout Credit Batch-REF-67 (No internal ID),
+pay_s_0098,merch_003,2500.0,50.0,9.0,2441.0,2026-08-12,UTR202608821024,Settlement payout for txn_l_0098,txn_l_0098
+pay_s_0085,merch_002,22686.39,453.73,81.67,22150.99,2026-08-09,UTR202608636004,RZP*PAYOUT BATCH_85_ENT_SUB_INR,
+pay_s_0057,merch_001,36021.8,720.44,129.68,35171.68,2026-08-09,UTR202608629959,Settlement payout for txn_l_0057 Order: ord_1057,txn_l_0057
+pay_s_0016,merch_002,3776.34,75.53,13.6,3687.21,2026-08-13,UTR202608514850,Settlement payout for txn_l_0016 Order: ord_1016,txn_l_0016
+pay_s_0005,merch_002,40566.81,811.34,146.04,39609.43,2026-08-02,UTR202608832052,Settlement payout for txn_l_0005 Order: ord_1005,txn_l_0005
+pay_s_0013,merch_003,32577.75,651.56,117.28,31808.91,2026-08-07,UTR202608271339,Settlement payout for txn_l_0013 Order: ord_1013,txn_l_0013
+pay_s_0068,merch_002,23689.21,355.34,63.96,23269.91,2026-08-17,UTR202608870763,NEFT Payout Credit Batch-REF-68 (No internal ID),
+pay_s_0025,merch_001,43590.67,871.81,156.93,42561.93,2026-08-11,UTR202608260263,Settlement payout for txn_l_0025 Order: ord_1025,txn_l_0025
+pay_s_0096,merch_002,7500.0,150.0,27.0,7323.0,2026-08-13,UTR202608519066,Dispute Chargeback Reversal Credit Adj #96,
+pay_s_0099,merch_001,2500.0,50.0,9.0,2441.0,2026-08-12,UTR202608887443,Settlement payout for txn_l_0099,txn_l_0099
+pay_s_0002,merch_003,5573.51,111.47,20.06,5441.98,2026-08-05,UTR202608133326,Settlement payout for txn_l_0002 Order: ord_1002,txn_l_0002
+pay_s_0038,merch_002,36546.57,730.93,131.57,35684.07,2026-08-05,UTR202608299448,Settlement payout for txn_l_0038 Order: ord_1038,txn_l_0038
+pay_s_0075,merch_003,13602.35,204.04,36.73,13361.58,2026-08-13,UTR202608735656,NEFT Payout Credit Batch-REF-75 (No internal ID),
+pay_s_0066,merch_001,27847.15,417.71,75.19,27354.25,2026-08-09,UTR202608938742,NEFT Payout Credit Batch-REF-66 (No internal ID),
+pay_s_0053,merch_002,7056.6,141.13,25.4,6890.07,2026-08-13,UTR202608487477,Settlement payout for txn_l_0053 Order: ord_1053,txn_l_0053
+pay_s_0078,merch_001,28517.36,427.76,77.0,28012.6,2026-08-14,UTR202608429164,NEFT Payout Credit Batch-REF-78 (No internal ID),
+pay_s_0046,merch_001,29416.79,588.34,105.9,28722.55,2026-08-07,UTR202608992697,Settlement payout for txn_l_0046 Order: ord_1046,txn_l_0046
+pay_s_0048,merch_001,47109.01,942.18,169.59,45997.24,2026-08-09,UTR202608749468,Settlement payout for txn_l_0048 Order: ord_1048,txn_l_0048
+pay_s_0052,merch_002,31247.38,624.95,112.49,30509.94,2026-08-05,UTR202608630458,Settlement payout for txn_l_0052 Order: ord_1052,txn_l_0052
+pay_s_0039,merch_003,22706.37,454.13,81.74,22170.5,2026-08-16,UTR202608585100,Settlement payout for txn_l_0039 Order: ord_1039,txn_l_0039
+pay_s_0079,merch_003,25592.44,383.89,69.1,25139.45,2026-08-13,UTR202608424308,NEFT Payout Credit Batch-REF-79 (No internal ID),
+pay_s_0095,merch_003,7500.0,150.0,27.0,7323.0,2026-08-13,UTR202608502630,Dispute Chargeback Reversal Credit Adj #95,
+pay_s_0050,merch_003,16052.1,321.04,57.79,15673.27,2026-08-10,UTR202608804318,Settlement payout for txn_l_0050 Order: ord_1050,txn_l_0050
+pay_s_0064,merch_003,8236.36,123.55,22.24,8090.57,2026-08-06,UTR202608918011,NEFT Payout Credit Batch-REF-64 (No internal ID),
+pay_s_0074,merch_002,6178.47,92.68,16.68,6069.11,2026-08-10,UTR202608213668,NEFT Payout Credit Batch-REF-74 (No internal ID),
+pay_s_0030,merch_001,13620.3,272.41,49.03,13298.86,2026-08-15,UTR202608847581,Settlement payout for txn_l_0030 Order: ord_1030,txn_l_0030
+pay_s_0014,merch_002,19283.04,385.66,69.42,18827.96,2026-08-10,UTR202608983794,Settlement payout for txn_l_0014 Order: ord_1014,txn_l_0014
+pay_s_0037,merch_002,20849.56,416.99,75.06,20357.51,2026-08-03,UTR202608163556,Settlement payout for txn_l_0037 Order: ord_1037,txn_l_0037
+pay_s_0008,merch_002,40452.85,809.06,145.63,39498.16,2026-08-16,UTR202608496922,Settlement payout for txn_l_0008 Order: ord_1008,txn_l_0008
+pay_s_0043,merch_001,19259.17,385.18,69.33,18804.66,2026-08-15,UTR202608399105,Settlement payout for txn_l_0043 Order: ord_1043,txn_l_0043
+pay_s_0065,merch_003,26639.91,399.6,71.93,26168.38,2026-08-17,UTR202608885884,NEFT Payout Credit Batch-REF-65 (No internal ID),
+pay_s_0017,merch_003,23213.17,464.26,83.57,22665.34,2026-08-10,UTR202608881177,Settlement payout for txn_l_0017 Order: ord_1017,txn_l_0017
+pay_s_0031,merch_002,20250.12,405.0,72.9,19772.22,2026-08-14,UTR202608226882,Settlement payout for txn_l_0031 Order: ord_1031,txn_l_0031
+pay_s_0020,merch_001,43124.59,862.49,155.25,42106.85,2026-08-06,UTR202608930555,Settlement payout for txn_l_0020 Order: ord_1020,txn_l_0020
+pay_s_0077,merch_003,13645.67,204.69,36.84,13404.14,2026-08-09,UTR202608552248,NEFT Payout Credit Batch-REF-77 (No internal ID),
+pay_s_0026,merch_002,38244.28,764.89,137.68,37341.71,2026-08-03,UTR202608612340,Settlement payout for txn_l_0026 Order: ord_1026,txn_l_0026
+pay_s_0032,merch_001,11622.52,232.45,41.84,11348.23,2026-08-12,UTR202608717024,Settlement payout for txn_l_0032 Order: ord_1032,txn_l_0032
+pay_s_0004,merch_001,35942.97,718.86,129.39,35094.72,2026-08-16,UTR202608717889,Settlement payout for txn_l_0004 Order: ord_1004,txn_l_0004
+pay_s_0006,merch_002,17342.4,346.85,62.43,16933.12,2026-08-07,UTR202608207175,Settlement payout for txn_l_0006 Order: ord_1006,txn_l_0006
+pay_s_0009,merch_001,27826.01,556.52,100.17,27169.32,2026-08-13,UTR202608838797,Settlement payout for txn_l_0009 Order: ord_1009,txn_l_0009
+pay_s_0029,merch_001,48910.23,978.2,176.08,47755.95,2026-08-07,UTR202608676510,Settlement payout for txn_l_0029 Order: ord_1029,txn_l_0029
+pay_s_0045,merch_001,48451.11,969.02,174.42,47307.67,2026-08-04,UTR202608159942,Settlement payout for txn_l_0045 Order: ord_1045,txn_l_0045
+pay_s_0094,merch_001,7500.0,150.0,27.0,7323.0,2026-08-13,UTR202608853240,Dispute Chargeback Reversal Credit Adj #94,
+pay_s_0070,merch_002,7450.58,111.76,20.12,7318.7,2026-08-17,UTR202608420015,NEFT Payout Credit Batch-REF-70 (No internal ID),
+pay_s_0003,merch_001,5137.91,102.76,18.5,5016.65,2026-08-09,UTR202608688508,Settlement payout for txn_l_0003 Order: ord_1003,txn_l_0003
+pay_s_0061,merch_001,4244.34,63.67,11.46,4169.21,2026-08-08,UTR202608137778,NEFT Payout Credit Batch-REF-61 (No internal ID),
+pay_s_0100,merch_001,2500.0,50.0,9.0,2441.0,2026-08-12,UTR202608916232,Settlement payout for txn_l_0100,txn_l_0100
+pay_s_0033,merch_001,855.95,17.12,3.08,835.75,2026-08-03,UTR202608132938,Settlement payout for txn_l_0033 Order: ord_1033,txn_l_0033
+pay_s_0054,merch_002,8308.47,166.17,29.91,8112.39,2026-08-11,UTR202608800305,Settlement payout for txn_l_0054 Order: ord_1054,txn_l_0054
+pay_s_0036,merch_002,9925.29,198.51,35.73,9691.05,2026-08-06,UTR202608471507,Settlement payout for txn_l_0036 Order: ord_1036,txn_l_0036
+pay_s_0089,merch_001,10894.16,217.88,39.22,10637.06,2026-08-04,UTR202608356736,RZP*PAYOUT BATCH_89_ENT_SUB_INR,
+pay_s_0044,merch_002,34981.28,699.63,125.93,34155.72,2026-08-17,UTR202608411120,Settlement payout for txn_l_0044 Order: ord_1044,txn_l_0044
+pay_s_0088,merch_001,31911.83,638.24,114.88,31158.71,2026-08-10,UTR202608945742,RZP*PAYOUT BATCH_88_ENT_SUB_INR,
+pay_s_0059,merch_002,2682.29,53.65,9.66,2618.98,2026-08-12,UTR202608768061,Settlement payout for txn_l_0059 Order: ord_1059,txn_l_0059
+pay_s_0028,merch_001,12423.14,248.46,44.72,12129.96,2026-08-05,UTR202608955662,Settlement payout for txn_l_0028 Order: ord_1028,txn_l_0028
+pay_s_0042,merch_002,24539.24,490.78,88.34,23960.12,2026-08-09,UTR202608161483,Settlement payout for txn_l_0042 Order: ord_1042,txn_l_0042
+pay_s_0049,merch_001,21251.63,425.03,76.51,20750.09,2026-08-12,UTR202608802258,Settlement payout for txn_l_0049 Order: ord_1049,txn_l_0049
+pay_s_0034,merch_002,4007.44,80.15,14.43,3912.86,2026-08-10,UTR202608324643,Settlement payout for txn_l_0034 Order: ord_1034,txn_l_0034
+pay_s_0007,merch_001,19306.4,386.13,69.5,18850.77,2026-08-14,UTR202608733052,Settlement payout for txn_l_0007 Order: ord_1007,txn_l_0007
+pay_s_0024,merch_001,22959.32,459.19,82.65,22417.48,2026-08-10,UTR202608632342,Settlement payout for txn_l_0024 Order: ord_1024,txn_l_0024
+pay_s_0060,merch_002,8498.31,169.97,30.59,8297.75,2026-08-17,UTR202608688153,Settlement payout for txn_l_0060 Order: ord_1060,txn_l_0060
+pay_s_0018,merch_003,27179.38,543.59,97.85,26537.94,2026-08-16,UTR202608479580,Settlement payout for txn_l_0018 Order: ord_1018,txn_l_0018
+pay_s_0055,merch_003,15319.25,306.38,55.15,14957.72,2026-08-06,UTR202608221035,Settlement payout for txn_l_0055 Order: ord_1055,txn_l_0055
+pay_s_0083,merch_003,17037.99,340.76,61.34,16635.89,2026-08-03,UTR202608418635,RZP*PAYOUT BATCH_83_ENT_SUB_INR,
+pay_s_0011,merch_001,43390.94,867.82,156.21,42366.91,2026-08-15,UTR202608766563,Settlement payout for txn_l_0011 Order: ord_1011,txn_l_0011

@@ -1,0 +1,98 @@
+txn_id,merchant_id,amount,txn_date,order_id,description,currency,customer_name
+txn_l_0098,merch_003,25000.0,2026-08-11,ord_1098,ERP Manual Entry Typos #98,INR,Customer_98
+txn_l_0039,merch_003,22706.37,2026-08-14,ord_1039,Hardware POS Terminal Purchase [Apex Cloud Solutions],INR,Customer_39
+txn_l_0099,merch_001,25000.0,2026-08-11,ord_1099,ERP Manual Entry Typos #99,INR,Customer_99
+txn_l_0052,merch_002,31247.38,2026-08-04,ord_1052,Annual SaaS Subscription Plan [Nova Health Essentials],INR,Customer_52
+txn_l_0037,merch_002,20849.56,2026-08-02,ord_1037,Payment for Invoice INV-2026-37 [Nova Health Essentials],INR,Customer_37
+txn_l_0048,merch_001,47109.01,2026-08-08,ord_1048,Monthly Cloud Infrastructure Tier-2 [UrbanStore Electronics],INR,Customer_48
+txn_l_0042,merch_002,24539.24,2026-08-07,ord_1042,Bulk Order Apparel Fulfillment [Nova Health Essentials],INR,Customer_42
+txn_l_0073,merch_003,12590.67,2026-08-11,ord_1073,Direct Bank Transfer / NEFT payment #73 [Apex Cloud Solutions],INR,Customer_73
+txn_l_0003,merch_001,5137.91,2026-08-08,ord_1003,Monthly Cloud Infrastructure Tier-2 [UrbanStore Electronics],INR,Customer_3
+txn_l_0017,merch_003,23213.17,2026-08-09,ord_1017,Hardware POS Terminal Purchase [Apex Cloud Solutions],INR,Customer_17
+txn_l_0081,merch_003,10091.51,2026-08-14,ord_1081,Razorpay PG Settlement for Batch 81 Enterprise Subscription,INR,Customer_81
+txn_l_0011,merch_001,43390.94,2026-08-13,ord_1011,B2B Consulting Invoice Settlement [UrbanStore Electronics],INR,Customer_11
+txn_l_0082,merch_002,32092.72,2026-08-06,ord_1082,Razorpay PG Settlement for Batch 82 Enterprise Subscription,INR,Customer_82
+txn_l_0091,merch_002,15000.0,2026-08-21,ord_1091,Pending Client Payment Order #91 [Nova Health Essentials],INR,Customer_91
+txn_l_0070,merch_002,7450.58,2026-08-15,ord_1070,Direct Bank Transfer / NEFT payment #70 [Nova Health Essentials],INR,Customer_70
+txn_l_0043,merch_001,19259.17,2026-08-13,ord_1043,B2B Consulting Invoice Settlement [UrbanStore Electronics],INR,Customer_43
+txn_l_0026,merch_002,38244.28,2026-08-01,ord_1026,Monthly Cloud Infrastructure Tier-2 [Nova Health Essentials],INR,Customer_26
+txn_l_0054,merch_002,8308.47,2026-08-10,ord_1054,Monthly Cloud Infrastructure Tier-2 [Nova Health Essentials],INR,Customer_54
+txn_l_0064,merch_003,8236.36,2026-08-04,ord_1064,Direct Bank Transfer / NEFT payment #64 [Apex Cloud Solutions],INR,Customer_64
+txn_l_0085,merch_002,22686.39,2026-08-07,ord_1085,Razorpay PG Settlement for Batch 85 Enterprise Subscription,INR,Customer_85
+txn_l_0008,merch_002,40452.85,2026-08-15,ord_1008,Monthly Cloud Infrastructure Tier-2 [Nova Health Essentials],INR,Customer_8
+txn_l_0020,merch_001,43124.59,2026-08-05,ord_1020,Payment for Invoice INV-2026-20 [UrbanStore Electronics],INR,Customer_20
+txn_l_0028,merch_001,12423.14,2026-08-03,ord_1028,Annual SaaS Subscription Plan [UrbanStore Electronics],INR,Customer_28
+txn_l_0024,merch_001,22959.32,2026-08-09,ord_1024,Monthly Cloud Infrastructure Tier-2 [UrbanStore Electronics],INR,Customer_24
+txn_l_0087,merch_001,16351.46,2026-08-11,ord_1087,Razorpay PG Settlement for Batch 87 Enterprise Subscription,INR,Customer_87
+txn_l_0038,merch_002,36546.57,2026-08-04,ord_1038,Hardware POS Terminal Purchase [Nova Health Essentials],INR,Customer_38
+txn_l_0013,merch_003,32577.75,2026-08-06,ord_1013,Monthly Cloud Infrastructure Tier-2 [Apex Cloud Solutions],INR,Customer_13
+txn_l_0076,merch_003,4353.73,2026-08-07,ord_1076,Direct Bank Transfer / NEFT payment #76 [Apex Cloud Solutions],INR,Customer_76
+txn_l_0049,merch_001,21251.63,2026-08-11,ord_1049,B2B Consulting Invoice Settlement [UrbanStore Electronics],INR,Customer_49
+txn_l_0012,merch_002,8551.38,2026-08-12,ord_1012,Hardware POS Terminal Purchase [Nova Health Essentials],INR,Customer_12
+txn_l_0033,merch_001,855.95,2026-08-02,ord_1033,Hardware POS Terminal Purchase [UrbanStore Electronics],INR,Customer_33
+txn_l_0001,merch_003,6010.89,2026-08-09,ord_1001,Hardware POS Terminal Purchase [Apex Cloud Solutions],INR,Customer_1
+txn_l_0066,merch_001,27847.15,2026-08-08,ord_1066,Direct Bank Transfer / NEFT payment #66 [UrbanStore Electronics],INR,Customer_66
+txn_l_0078,merch_001,28517.36,2026-08-11,ord_1078,Direct Bank Transfer / NEFT payment #78 [UrbanStore Electronics],INR,Customer_78
+txn_l_0002,merch_003,5573.51,2026-08-03,ord_1002,Monthly Cloud Infrastructure Tier-2 [Apex Cloud Solutions],INR,Customer_2
+txn_l_0051,merch_003,15349.86,2026-08-11,ord_1051,Bulk Order Apparel Fulfillment [Apex Cloud Solutions],INR,Customer_51
+txn_l_0040,merch_001,43787.05,2026-08-03,ord_1040,Customer Checkout Order #40 [UrbanStore Electronics],INR,Customer_40
+txn_l_0047,merch_001,3891.81,2026-08-03,ord_1047,Payment for Invoice INV-2026-47 [UrbanStore Electronics],INR,Customer_47
+txn_l_0004,merch_001,35942.97,2026-08-14,ord_1004,Hardware POS Terminal Purchase [UrbanStore Electronics],INR,Customer_4
+txn_l_0044,merch_002,34981.28,2026-08-16,ord_1044,Hardware POS Terminal Purchase [Nova Health Essentials],INR,Customer_44
+txn_l_0030,merch_001,13620.3,2026-08-14,ord_1030,Hardware POS Terminal Purchase [UrbanStore Electronics],INR,Customer_30
+txn_l_0056,merch_001,37249.63,2026-08-05,ord_1056,B2B Consulting Invoice Settlement [UrbanStore Electronics],INR,Customer_56
+txn_l_0083,merch_003,17037.99,2026-08-01,ord_1083,Razorpay PG Settlement for Batch 83 Enterprise Subscription,INR,Customer_83
+txn_l_0050,merch_003,16052.1,2026-08-09,ord_1050,Customer Checkout Order #50 [Apex Cloud Solutions],INR,Customer_50
+txn_l_0027,merch_001,6037.45,2026-08-12,ord_1027,Bulk Order Apparel Fulfillment [UrbanStore Electronics],INR,Customer_27
+txn_l_0084,merch_002,13407.31,2026-08-11,ord_1084,Razorpay PG Settlement for Batch 84 Enterprise Subscription,INR,Customer_84
+txn_l_0014,merch_002,19283.04,2026-08-08,ord_1014,Payment for Invoice INV-2026-14 [Nova Health Essentials],INR,Customer_14
+txn_l_0062,merch_002,17892.78,2026-08-05,ord_1062,Direct Bank Transfer / NEFT payment #62 [Nova Health Essentials],INR,Customer_62
+txn_l_0053,merch_002,7056.6,2026-08-12,ord_1053,Annual SaaS Subscription Plan [Nova Health Essentials],INR,Customer_53
+txn_l_0045,merch_001,48451.11,2026-08-02,ord_1045,Payment for Invoice INV-2026-45 [UrbanStore Electronics],INR,Customer_45
+txn_l_0025,merch_001,43590.67,2026-08-10,ord_1025,Bulk Order Apparel Fulfillment [UrbanStore Electronics],INR,Customer_25
+txn_l_0015,merch_001,11837.88,2026-08-02,ord_1015,Bulk Order Apparel Fulfillment [UrbanStore Electronics],INR,Customer_15
+txn_l_0010,merch_001,2768.31,2026-08-08,ord_1010,Bulk Order Apparel Fulfillment [UrbanStore Electronics],INR,Customer_10
+txn_l_0009,merch_001,27826.01,2026-08-12,ord_1009,Monthly Cloud Infrastructure Tier-2 [UrbanStore Electronics],INR,Customer_9
+txn_l_0006,merch_002,17342.4,2026-08-05,ord_1006,Hardware POS Terminal Purchase [Nova Health Essentials],INR,Customer_6
+txn_l_0035,merch_003,7049.44,2026-08-16,ord_1035,Hardware POS Terminal Purchase [Apex Cloud Solutions],INR,Customer_35
+txn_l_0074,merch_002,6178.47,2026-08-09,ord_1074,Direct Bank Transfer / NEFT payment #74 [Nova Health Essentials],INR,Customer_74
+txn_l_0022,merch_002,26691.16,2026-08-01,ord_1022,Payment for Invoice INV-2026-22 [Nova Health Essentials],INR,Customer_22
+txn_l_0086,merch_002,36749.42,2026-08-06,ord_1086,Razorpay PG Settlement for Batch 86 Enterprise Subscription,INR,Customer_86
+txn_l_0088,merch_001,31911.83,2026-08-08,ord_1088,Razorpay PG Settlement for Batch 88 Enterprise Subscription,INR,Customer_88
+txn_l_0019,merch_001,49867.63,2026-08-05,ord_1019,Monthly Cloud Infrastructure Tier-2 [UrbanStore Electronics],INR,Customer_19
+txn_l_0046,merch_001,29416.79,2026-08-06,ord_1046,Annual SaaS Subscription Plan [UrbanStore Electronics],INR,Customer_46
+txn_l_0005,merch_002,40566.81,2026-08-01,ord_1005,Bulk Order Apparel Fulfillment [Nova Health Essentials],INR,Customer_5
+txn_l_0080,merch_003,12843.39,2026-08-13,ord_1080,Direct Bank Transfer / NEFT payment #80 [Apex Cloud Solutions],INR,Customer_80
+txn_l_0069,merch_001,8737.37,2026-08-04,ord_1069,Direct Bank Transfer / NEFT payment #69 [UrbanStore Electronics],INR,Customer_69
+txn_l_0031,merch_002,20250.12,2026-08-12,ord_1031,Customer Checkout Order #31 [Nova Health Essentials],INR,Customer_31
+txn_l_0063,merch_001,9939.49,2026-08-02,ord_1063,Direct Bank Transfer / NEFT payment #63 [UrbanStore Electronics],INR,Customer_63
+txn_l_0093,merch_003,15000.0,2026-08-21,ord_1093,Pending Client Payment Order #93 [Apex Cloud Solutions],INR,Customer_93
+txn_l_0036,merch_002,9925.29,2026-08-04,ord_1036,Payment for Invoice INV-2026-36 [Nova Health Essentials],INR,Customer_36
+txn_l_0089,merch_001,10894.16,2026-08-02,ord_1089,Razorpay PG Settlement for Batch 89 Enterprise Subscription,INR,Customer_89
+txn_l_0034,merch_002,4007.44,2026-08-08,ord_1034,B2B Consulting Invoice Settlement [Nova Health Essentials],INR,Customer_34
+txn_l_0075,merch_003,13602.35,2026-08-11,ord_1075,Direct Bank Transfer / NEFT payment #75 [Apex Cloud Solutions],INR,Customer_75
+txn_l_0061,merch_001,4244.34,2026-08-05,ord_1061,Direct Bank Transfer / NEFT payment #61 [UrbanStore Electronics],INR,Customer_61
+txn_l_0021,merch_003,21396.92,2026-08-03,ord_1021,Customer Checkout Order #21 [Apex Cloud Solutions],INR,Customer_21
+txn_l_0058,merch_002,12930.5,2026-08-02,ord_1058,Annual SaaS Subscription Plan [Nova Health Essentials],INR,Customer_58
+txn_l_0071,merch_001,7464.78,2026-08-07,ord_1071,Direct Bank Transfer / NEFT payment #71 [UrbanStore Electronics],INR,Customer_71
+txn_l_0100,merch_001,25000.0,2026-08-11,ord_1100,ERP Manual Entry Typos #100,INR,Customer_100
+txn_l_0065,merch_003,26639.91,2026-08-14,ord_1065,Direct Bank Transfer / NEFT payment #65 [Apex Cloud Solutions],INR,Customer_65
+txn_l_0079,merch_003,25592.44,2026-08-10,ord_1079,Direct Bank Transfer / NEFT payment #79 [Apex Cloud Solutions],INR,Customer_79
+txn_l_0057,merch_001,36021.8,2026-08-07,ord_1057,Payment for Invoice INV-2026-57 [UrbanStore Electronics],INR,Customer_57
+txn_l_0041,merch_003,49964.48,2026-08-01,ord_1041,Annual SaaS Subscription Plan [Apex Cloud Solutions],INR,Customer_41
+txn_l_0077,merch_003,13645.67,2026-08-07,ord_1077,Direct Bank Transfer / NEFT payment #77 [Apex Cloud Solutions],INR,Customer_77
+txn_l_0097,merch_001,25000.0,2026-08-11,ord_1097,ERP Manual Entry Typos #97,INR,Customer_97
+txn_l_0068,merch_002,23689.21,2026-08-14,ord_1068,Direct Bank Transfer / NEFT payment #68 [Nova Health Essentials],INR,Customer_68
+txn_l_0092,merch_003,15000.0,2026-08-21,ord_1092,Pending Client Payment Order #92 [Apex Cloud Solutions],INR,Customer_92
+txn_l_0018,merch_003,27179.38,2026-08-14,ord_1018,Monthly Cloud Infrastructure Tier-2 [Apex Cloud Solutions],INR,Customer_18
+txn_l_0059,merch_002,2682.29,2026-08-11,ord_1059,Bulk Order Apparel Fulfillment [Nova Health Essentials],INR,Customer_59
+txn_l_0016,merch_002,3776.34,2026-08-11,ord_1016,Hardware POS Terminal Purchase [Nova Health Essentials],INR,Customer_16
+txn_l_0032,merch_001,11622.52,2026-08-11,ord_1032,Annual SaaS Subscription Plan [UrbanStore Electronics],INR,Customer_32
+txn_l_0072,merch_002,26066.24,2026-08-09,ord_1072,Direct Bank Transfer / NEFT payment #72 [Nova Health Essentials],INR,Customer_72
+txn_l_0007,merch_001,19306.4,2026-08-12,ord_1007,Bulk Order Apparel Fulfillment [UrbanStore Electronics],INR,Customer_7
+txn_l_0060,merch_002,8498.31,2026-08-15,ord_1060,Monthly Cloud Infrastructure Tier-2 [Nova Health Essentials],INR,Customer_60
+txn_l_0067,merch_001,26561.07,2026-08-01,ord_1067,Direct Bank Transfer / NEFT payment #67 [UrbanStore Electronics],INR,Customer_67
+txn_l_0090,merch_002,29450.96,2026-08-03,ord_1090,Razorpay PG Settlement for Batch 90 Enterprise Subscription,INR,Customer_90
+txn_l_0023,merch_003,37668.45,2026-08-11,ord_1023,Annual SaaS Subscription Plan [Apex Cloud Solutions],INR,Customer_23
+txn_l_0029,merch_001,48910.23,2026-08-05,ord_1029,Hardware POS Terminal Purchase [UrbanStore Electronics],INR,Customer_29
+txn_l_0055,merch_003,15319.25,2026-08-04,ord_1055,Hardware POS Terminal Purchase [Apex Cloud Solutions],INR,Customer_55
