@@ -55,6 +55,13 @@ class AutonomousFinanceAgent:
         """Constructs high-density financial ledger context and MCP tool catalog for the LLM."""
         settled_net = report.matched_volume_inr - report.fee_volume_inr
         in_transit = sum(e.amount for e in report.exceptions if e.record_type == "unmatched_ledger")
+        settle_credits = sum(e.amount for e in report.exceptions if e.record_type == "unmatched_settlement")
+
+        # Top exceptions list for grounded citations
+        top_exceptions_str = "\n".join([
+            f"  * `{e.source_id}` ({e.merchant_id}, INR {e.amount:,.2f}) [{e.record_type}]: {e.reason}"
+            for e in report.exceptions[:15]
+        ])
 
         return (
             f"You are the autonomous Razorpay AI Finance Controller Agent.\n"
@@ -62,9 +69,14 @@ class AutonomousFinanceAgent:
             f"- Active Merchant: {merchant_id}\n"
             f"- Verified Matched Volume: INR {settled_net:,.2f}\n"
             f"- 4-Tier Auto-Match Precision: {report.auto_match_rate_pct}%\n"
-            f"- Verified Fee Deductions (MDR + GST): INR {report.fee_volume_inr:,.2f}\n"
+            f"- Total Matched Records: {report.matched_count} | Flagged Exceptions: {report.exception_count}\n"
+            f"- Tier 1 Exact ID Matches: {report.tier1_exact_count} records (Confidence: 1.00)\n"
+            f"- Tier 2 Fuzzy Tolerance: {report.tier2_fuzzy_count} records (Confidence: 0.95, fee/date variations)\n"
+            f"- Tier 3 Semantic Vector ONNX: {report.tier3_semantic_count} records (Confidence: 0.70-0.90)\n"
+            f"- Tier 4 Flagged Exceptions: {report.exception_count} records (0% guessing on money)\n"
             f"- In-Transit / Pending Ledger: INR {in_transit:,.2f}\n"
-            f"- Total Matched Records: {report.matched_count} | Flagged Exceptions: {report.exception_count}\n\n"
+            f"- Unmatched Bank Credits: INR {settle_credits:,.2f}\n"
+            f"- Key Flagged Exceptions in Ledger:\n{top_exceptions_str}\n\n"
             f"=== ARMED MODEL CONTEXT PROTOCOL (MCP) TOOLS ===\n"
             f"You have direct execution access to 11 live MCP tools via Model Context Protocol:\n"
             f"1. `mcp::finance_get_metrics`: Live match rates, volume & fee analytics.\n"
@@ -80,8 +92,8 @@ class AutonomousFinanceAgent:
             f"11. `mcp::finance_explain_architecture`: 4-tier match pipeline architecture & security docs.\n\n"
             f"=== INSTRUCTIONS ===\n"
             f"- Answer concisely with exact figures, bold bullet points, and actionable guidance.\n"
+            f"- Never hallucinate transaction amounts, match tiers, or reasons. Ground everything in the numbers above.\n"
             f"- When relevant to user actions, reference the specific MCP tool you invoke (e.g., `mcp::finance_get_forecast`).\n"
-            f"- Always maintain zero-hallucination mathematical consistency with the live ledger context.\n"
         )
 
     def _build_action_cards(self, intent: str, tool_called: str | None, report: ReconciliationReport, merchant_id: str) -> List[Dict[str, Any]]:
@@ -203,6 +215,57 @@ class AutonomousFinanceAgent:
         """Evaluates sub-millisecond fast paths for financial commands and tool dispatches."""
         msg_clean = message.strip()
         msg_lower = msg_clean.lower()
+
+        # FAST-PATH 0: Specific Transaction / Settlement ID Direct Audit Lookup
+        id_matches = re.findall(r'\b(?:TXN[-_]?[0-9]+[A-Z]?|STL[-_]?[0-9]+[A-Z]?)\b', message, re.IGNORECASE)
+        if id_matches:
+            found_sections = []
+            for raw_id in id_matches:
+                clean_id = raw_id.upper().replace("-", "").replace("_", "")
+
+                # Check matches
+                matched = [
+                    m for m in report.matches
+                    if m.ledger_txn_id.upper().replace("-", "").replace("_", "") == clean_id
+                    or m.settlement_payout_ref.upper().replace("-", "").replace("_", "") == clean_id
+                ]
+                for m in matched:
+                    tier_name = "Tier 1 Exact Match" if "tier1" in m.match_tier.value else (
+                        "Tier 2 Fuzzy Tolerance" if "tier2" in m.match_tier.value else "Tier 3 Semantic ONNX Vector"
+                    )
+                    found_sections.append(
+                        f"#### 🔍 Match Record: `{m.ledger_txn_id}` ↔ `{m.settlement_payout_ref}`\n"
+                        f"- **Merchant:** {m.merchant_id}\n"
+                        f"- **Resolution Tier:** **{tier_name}** (Confidence: `{m.confidence:.2f}`)\n"
+                        f"- **Ledger Amount:** INR {m.ledger_amount:,.2f} | **Bank Gross Amount:** INR {m.settlement_gross:,.2f}\n"
+                        f"- **Fee Deductions / Variance:** INR {m.fee_deducted:,.2f} (Discrepancy: INR {m.amount_discrepancy:,.2f})\n"
+                        f"- **Audit Explanation:** {m.explanation}"
+                    )
+
+                # Check exceptions
+                exceptions = [
+                    e for e in report.exceptions
+                    if e.source_id.upper().replace("-", "").replace("_", "") == clean_id
+                ]
+                for e in exceptions:
+                    found_sections.append(
+                        f"#### ⚠️ Flagged Exception: `{e.source_id}`\n"
+                        f"- **Merchant:** {e.merchant_id}\n"
+                        f"- **Exception Category:** `{e.record_type}` (Risk: `{e.risk_level.upper()}`)\n"
+                        f"- **Amount:** INR {e.amount:,.2f} | **Date:** {e.date}\n"
+                        f"- **Root Cause:** {e.reason}\n"
+                        f"- **Recommended Treasury Action:** {e.suggested_action}"
+                    )
+
+            if found_sections:
+                reply = f"### 📊 Deep-Dive Audit for Requested Records\n\n" + "\n\n".join(found_sections)
+                return {
+                    "reply": reply,
+                    "intent": "tool_record_audit",
+                    "tool_called": "finance_auto_audit",
+                    "tokens": 150,
+                    "action_cards": self._build_action_cards("unmatched", "finance_auto_audit", report, merchant_id),
+                }
 
         # FAST-PATH 1: Conversational Greetings
         if msg_lower in ("hi", "hello", "hey", "hola", "greetings", "good morning", "good evening"):
@@ -337,16 +400,18 @@ class AutonomousFinanceAgent:
         # FAST-PATH 6: Unmatched / Exceptions Triage
         if any(w in msg_lower for w in ("unmatched", "exception", "broken", "mismatch", "failed settlement", "missing payout")):
             in_transit_sum = sum(e.amount for e in report.exceptions if e.record_type == "unmatched_ledger")
+            unmatched_settle_sum = sum(e.amount for e in report.exceptions if e.record_type == "unmatched_settlement")
             sample_exceptions = "\n".join([
-                f"- **`{e.record_id}`:** INR {e.amount:,.2f} ({e.description})"
-                for e in report.exceptions[:3]
+                f"- **`{e.source_id}` ({e.merchant_id}):** INR {e.amount:,.2f} [{e.record_type}] — {e.reason}"
+                for e in report.exceptions[:4]
             ])
             reply = (
-                f"### 🔍 Exception Triage Analysis ({report.exception_count} items)\n"
-                f"- **Total In-Transit Pending:** INR {in_transit_sum:,.2f}\n"
-                f"- **Root Causes Detected:** Bank settlement holiday delay (T+2 clearing lag) & gateway fee micro-variances.\n\n"
-                f"**Top Flagged Items:**\n{sample_exceptions}\n\n"
-                f"Click below to inspect the full exception ledger or run semantic tolerance reranking."
+                f"### 🔍 Exception Triage Analysis ({report.exception_count} flagged items)\n"
+                f"- **Total In-Transit Ledger Sales (Pending):** INR {in_transit_sum:,.2f}\n"
+                f"- **Unmatched Inward Bank Credits:** INR {unmatched_settle_sum:,.2f}\n"
+                f"- **Total Flagged Discrepancies:** {report.exception_count} items (0% guessing on funds)\n\n"
+                f"**Top Flagged Exception Items:**\n{sample_exceptions}\n\n"
+                f"Click below to inspect the complete exception matrix or trigger an automated audit."
             )
             return {
                 "reply": reply,

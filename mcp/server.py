@@ -485,6 +485,8 @@ async def handle_tool_call(tool_name: str, parameters: dict[str, Any]) -> str:
     if tool_name == "repo_delete":
         import cli.commands.delete as mod
 
+import utils.transport
+import utils.session
         return await run(
             lambda: mod.delete(
                 project=_value(parameters, "project"),

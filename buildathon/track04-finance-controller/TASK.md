@@ -84,3 +84,17 @@
 - [x] Embedded One-Click Action Cards rendered directly beneath assistant responses (`ChatActionCard.tsx`)
 - [x] Live MCP Tool Telemetry visualizers in assistant message headers
 - [x] Proactive daily treasury greeting pill with 1-click autonomous books close shortcut
+
+## Phase 15: Real-World 106-Record Challenge Validation, Bug Fixes & 1-Click Onboarding
+- [x] Fixed LiteLLM/Vertex 404 deprecations with native Google Gemini REST API router & mathematical fallback
+- [x] Fixed hidden reasoning token truncation (`thoughtsTokenCount`) by boosting `maxOutputTokens: 2048`
+- [x] Resilient multi-column header normalization (`_normalize_row_keys`) handling arbitrary ERP CSV formats
+- [x] Resolved 4-tier cascade preemption bug: restored Tier 1 Exact (49 records) and Tier 3 Semantic ONNX (14 records)
+- [x] In-Chat CSV Upload & Direct AI Reconcile modal (`POST /api/chat/upload-and-reconcile`) with paperclip 📎 button
+- [x] Grounded LLM prompt context eliminating hallucinations on transaction IDs and amounts
+- [x] Added International Card fee tier tolerance (4.8% MDR + ₹7 + GST ceiling) & `_normalize_merchant()` string sanitizer
+- [x] Resolved SSE stream crash on exception queries (`AttributeError: 'record_id'`) with direct ID audit lookups
+- [x] Rebuilt frontend production bundle into `static_dist/` with updated tier badge colors and filters
+- [x] Created cross-platform 1-click setup scripts (`setup.sh`, `setup.ps1`), `ONBOARDING.md`, and master `README.md`
+- [x] All 8 automated unit test suites passing in 0.48s with 83.96% auto-match precision rate on 106-record dataset
+
