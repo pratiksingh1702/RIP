@@ -1,4 +1,4 @@
-settlement_ref,date,amount,merchant,description
+﻿settlement_ref,date,amount,merchant,description
 STL1110-X,2026-11-15,1399.15,Unknown Merchant Ref,Unmatched incoming credit
 STL1002,2026-08-02,7093.22,Sharma Electronics,Payout ref includes TXN1002 settled
 STL1006,2026-08-06,15169.86,Ganesh Sweets,Payout ref includes TXN1006 settled

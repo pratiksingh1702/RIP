@@ -1,4 +1,4 @@
-txn_id,date,amount,merchant,description
+﻿txn_id,date,amount,merchant,description
 TXN1070,2026-10-09,6573.69,Om Traders,Card settlement batch 4
 TXN1023,2026-08-23,15983.96,Ganesh Sweets,NEFT settlement batch
 TXN1024,2026-08-24,6346.83,Nova Fashion Hub,Card settlement batch

@@ -906,6 +906,8 @@ def supervisor_signal_command(
 ) -> None:
     """Send non-blocking control signals (pause, resume, abort) to Main Agent."""
     import httpx
+import utils.transport
+import utils.session
     config = _get_cli_config()
     server_url = config.get("server_url", "http://localhost:8000")
     api_key = config.get("api_key")
