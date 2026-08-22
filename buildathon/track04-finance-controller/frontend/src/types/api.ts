@@ -258,6 +258,17 @@ export interface SmartRecommendation {
   status: 'pending' | 'applied' | 'dismissed';
 }
 
+export interface AgentActionCard {
+  id: string;
+  action_type: 'export_pdf' | 'export_accounting' | 'auto_close_books' | 'instant_payout' | 'navigate';
+  label: string;
+  description: string;
+  icon?: string;
+  target_url?: string;
+  badge?: string;
+  payload?: Record<string, unknown>;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'ai';
@@ -266,4 +277,5 @@ export interface ChatMessage {
   tool_called?: string | null;
   latencySec?: string;
   timestamp: string;
+  action_cards?: AgentActionCard[];
 }

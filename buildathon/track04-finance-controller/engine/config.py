@@ -20,7 +20,7 @@ class FinanceConfig:
     def load() -> dict[str, Any]:
         defaults = {
             "llm_provider": os.getenv("LLM_PROVIDER", "gemini"),
-            "llm_model": os.getenv("LLM_MODEL", "gemini/gemini-2.5-flash"),
+            "llm_model": os.getenv("LLM_MODEL", "gemini-3.6-flash"),
             "api_key": os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY") or "",
             "default_merchant": "merch_001",
             "server_port": 8010,

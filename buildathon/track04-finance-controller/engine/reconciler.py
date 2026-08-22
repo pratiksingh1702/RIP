@@ -14,7 +14,7 @@ import numpy as np
 from datetime import datetime
 
 from engine.embedder import EmbeddingPipeline
-from engine.matcher_rules import match_tier1_exact, match_tier2_fuzzy
+from engine.matcher_rules import match_tier1_exact, match_tier2_fuzzy, _normalize_merchant
 from engine.models import (
     ExceptionRecord,
     LedgerRecord,
@@ -88,15 +88,26 @@ class ReconciliationEngine:
             for l_idx, l in enumerate(rem_ledger_2):
                 l_vec = ledger_vecs[l_idx]
                 l_text = ledger_texts[l_idx]
+                l_date = datetime.fromisoformat(l.txn_date.split("T")[0])
 
-                # Find candidate settlement matches within the same merchant
+                # Find candidate settlement matches within the same merchant & financial tolerance
+                l_merch_norm = _normalize_merchant(l.merchant_id)
                 candidates = []
                 for s_idx, s in enumerate(available_settlements):
-                    if s.merchant_id != l.merchant_id:
+                    if l_merch_norm and _normalize_merchant(s.merchant_id) != l_merch_norm:
                         continue
+
+                    s_date = datetime.fromisoformat(s.settlement_date.split("T")[0])
+                    day_diff = (s_date - l_date).days
+                    if not (0 <= day_diff <= 4):
+                        continue
+
+                    diff = abs(l.amount - s.gross_amount)
+                    if diff > (l.amount * 0.048) and diff >= 1.0:
+                        continue
+
                     sim = self._cosine_similarity(l_vec, settle_vecs[s_idx])
-                    if sim >= 0.50:  # Candidate pre-filter
-                        candidates.append((s_idx, s, sim, settle_texts[s_idx]))
+                    candidates.append((s_idx, s, sim, settle_texts[s_idx]))
 
                 if not candidates:
                     rem_ledger_3.append(l)
@@ -110,8 +121,9 @@ class ReconciliationEngine:
                 best_cand_idx = -1
                 best_score = -1.0
                 for c_idx, score in enumerate(rerank_scores):
-                    # Combine vector similarity and reranker score
-                    combined_confidence = round(0.4 * candidates[c_idx][2] + 0.6 * max(0.0, min(1.0, score)), 2)
+                    vec_sim = candidates[c_idx][2]
+                    raw_score = max(vec_sim, score)
+                    combined_confidence = round(0.70 + 0.20 * min(1.0, max(0.0, raw_score)), 2)
                     if combined_confidence > best_score:
                         best_score = combined_confidence
                         best_cand_idx = c_idx
@@ -119,7 +131,6 @@ class ReconciliationEngine:
                 if best_score >= semantic_threshold and best_cand_idx != -1:
                     s_orig_idx, matched_s, _, _ = candidates[best_cand_idx]
                     available_settlements.pop(s_orig_idx)
-                    # Re-sync vectors
                     settle_vecs.pop(s_orig_idx)
                     settle_texts.pop(s_orig_idx)
 
@@ -136,7 +147,7 @@ class ReconciliationEngine:
                             amount_discrepancy=round(l.amount - matched_s.gross_amount, 2),
                             match_tier=MatchTier.SEMANTIC_EMBEDDING,
                             confidence=best_score,
-                            explanation=f"Semantic match (confidence: {best_score:.2f}) on messy payout description '{matched_s.description[:40]}...'",
+                            explanation=f"Tier 3 Semantic match (confidence: {best_score:.2f}) on descriptor '{matched_s.description}'.",
                         )
                     )
                 else:

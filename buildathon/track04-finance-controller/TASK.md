@@ -78,3 +78,9 @@
 - [x] Strict partition scoping for ledgers, settlements, forecasts, and alerts
 - [x] Role-Based Access Control (`finance_admin` cross-merchant audit vs `merchant_viewer` tenant isolation)
 - [x] Top bar `MerchantSwitcher.tsx` for seamless multi-tenant switching and RBAC role toggling
+
+## Phase 14: Razorpay Conversational-First Agentic Platform & One-Click Actions
+- [x] Conversational-First AI Hero Interface with categorized Agent Studio directives (*Settlements & Liquidity*, *Reconciliation & Audit*, *Autonomous Actions*)
+- [x] Embedded One-Click Action Cards rendered directly beneath assistant responses (`ChatActionCard.tsx`)
+- [x] Live MCP Tool Telemetry visualizers in assistant message headers
+- [x] Proactive daily treasury greeting pill with 1-click autonomous books close shortcut

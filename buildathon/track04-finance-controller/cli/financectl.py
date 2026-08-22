@@ -28,6 +28,11 @@ import sys
 from pathlib import Path
 from typing import Optional
 
+# Ensure project root is in sys.path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import typer
 from rich import print
 from rich.console import Console
@@ -61,6 +66,11 @@ forecaster = ForwardCashForecaster()
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
+def _normalize_row_keys(row: dict[str, Any]) -> dict[str, Any]:
+    """Strip whitespace and lowercase all column keys for ultra-resilient CSV parsing."""
+    return {k.strip().lower(): (v.strip() if isinstance(v, str) else v) for k, v in row.items() if k is not None}
+
+
 def _get_records(ledger_path: Path | None = None, settle_path: Path | None = None):
     l_path = ledger_path or (DATA_DIR / "ledger.csv")
     s_path = settle_path or (DATA_DIR / "settlement.csv")
@@ -69,24 +79,62 @@ def _get_records(ledger_path: Path | None = None, settle_path: Path | None = Non
         from data.generate_synthetic_data import save_csv_and_json
         save_csv_and_json(DATA_DIR)
 
-    with open(l_path, "r", encoding="utf-8") as f:
-        ledger_records = [LedgerRecord(**r) for r in csv.DictReader(f)]
+    ledger_records = []
+    with open(l_path, "r", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        for i, raw_row in enumerate(reader):
+            row = _normalize_row_keys(raw_row)
+            txn_id = row.get("txn_id") or row.get("id") or row.get("transaction_id") or row.get("ref") or f"TXN_{i+1:04d}"
+            merchant_id = row.get("merchant_id") or row.get("merchant") or row.get("merch_id") or row.get("account") or "merch_001"
+            amount_val = float(row.get("amount") or row.get("gross_amount") or row.get("gross") or 0.0)
+            txn_date = row.get("txn_date") or row.get("date") or row.get("timestamp") or row.get("created_at") or "2026-08-01"
+            desc = row.get("description") or row.get("desc") or row.get("narration") or f"Transaction {txn_id}"
 
-    with open(s_path, "r", encoding="utf-8") as f:
-        settle_records = [
-            SettlementRecord(
-                payout_ref=r["payout_ref"],
-                merchant_id=r["merchant_id"],
-                gross_amount=float(r["gross_amount"]),
-                fee_deducted=float(r["fee_deducted"]),
-                tax_deducted=float(r.get("tax_deducted", 0.0)),
-                net_amount=float(r["net_amount"]),
-                settlement_date=r["settlement_date"],
-                description=r["description"],
-                matched_txn_id=r.get("matched_txn_id") or None,
+            ledger_records.append(
+                LedgerRecord(
+                    txn_id=txn_id,
+                    merchant_id=merchant_id,
+                    amount=amount_val,
+                    txn_date=txn_date,
+                    order_id=row.get("order_id") or row.get("order"),
+                    description=desc,
+                    currency=row.get("currency") or "INR",
+                    customer_name=row.get("customer_name") or row.get("customer") or row.get("merchant"),
+                )
             )
-            for r in csv.DictReader(f)
-        ]
+
+    settle_records = []
+    with open(s_path, "r", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        for i, raw_row in enumerate(reader):
+            row = _normalize_row_keys(raw_row)
+            payout_ref = row.get("payout_ref") or row.get("settlement_ref") or row.get("settle_ref") or row.get("ref") or row.get("id") or f"STL_{i+1:04d}"
+            merchant_id = row.get("merchant_id") or row.get("merchant") or row.get("merch_id") or row.get("account") or "merch_001"
+
+            raw_amt = float(row.get("gross_amount") or row.get("gross") or row.get("amount") or 0.0)
+            raw_fee = float(row.get("fee_deducted") or row.get("fee") or row.get("fees") or row.get("mdr") or 0.0)
+            raw_tax = float(row.get("tax_deducted") or row.get("tax") or row.get("gst") or 0.0)
+            raw_net = float(row.get("net_amount") or row.get("net") or (raw_amt - raw_fee - raw_tax))
+
+            settle_date = row.get("settlement_date") or row.get("date") or row.get("timestamp") or "2026-08-01"
+            desc = row.get("description") or row.get("desc") or row.get("narration") or f"Settlement {payout_ref}"
+            matched_id = row.get("matched_txn_id") or row.get("txn_id") or None
+
+            settle_records.append(
+                SettlementRecord(
+                    payout_ref=payout_ref,
+                    merchant_id=merchant_id,
+                    gross_amount=raw_amt,
+                    fee_deducted=raw_fee,
+                    tax_deducted=raw_tax,
+                    net_amount=raw_net,
+                    settlement_date=settle_date,
+                    utr=row.get("utr") or row.get("utr_no"),
+                    description=desc,
+                    matched_txn_id=matched_id,
+                )
+            )
+
     return ledger_records, settle_records
 
 
@@ -263,6 +311,7 @@ def ask(
 def exceptions(
     merchant: Optional[str] = typer.Option(None, "--merchant", "-m", help="Filter by merchant ID"),
     risk: Optional[str] = typer.Option(None, "--risk", "-r", help="Filter by risk level: high | medium | low"),
+    format_type: Optional[str] = typer.Option("table", "--format", "-f", help="Output format: table | json"),
 ):
     """View and filter unresolved exceptions and discrepancies."""
     ledger_recs, settle_recs = _get_records()
@@ -273,6 +322,24 @@ def exceptions(
         filtered = [e for e in filtered if e.merchant_id == merchant]
     if risk:
         filtered = [e for e in filtered if e.risk_level.lower() == risk.lower()]
+
+    if format_type.lower() == "json":
+        import json
+        data = [
+            {
+                "source_id": e.source_id,
+                "merchant_id": e.merchant_id,
+                "record_type": e.record_type,
+                "amount": e.amount,
+                "date": e.date,
+                "reason": e.reason,
+                "suggested_action": e.suggested_action,
+                "risk_level": e.risk_level,
+            }
+            for e in filtered
+        ]
+        console.print_json(json.dumps(data, indent=2))
+        return
 
     table = Table(title=f"[*] Flagged Exceptions ({len(filtered)} items)")
     table.add_column("Source ID", style="cyan")

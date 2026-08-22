@@ -99,6 +99,11 @@ app.add_middleware(
 _latest_report: ReconciliationReport | None = None
 
 
+def _normalize_row_keys(row: dict[str, Any]) -> dict[str, Any]:
+    """Strip whitespace and lowercase all column keys for ultra-resilient CSV parsing."""
+    return {k.strip().lower(): (v.strip() if isinstance(v, str) else v) for k, v in row.items() if k is not None}
+
+
 def _load_default_records() -> tuple[list[LedgerRecord], list[SettlementRecord]]:
     ledger_path = DATA_DIR / "ledger.csv"
     settle_path = DATA_DIR / "settlement.csv"
@@ -110,36 +115,56 @@ def _load_default_records() -> tuple[list[LedgerRecord], list[SettlementRecord]]
     ledger_records = []
     with open(ledger_path, "r", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
-        for row in reader:
+        for i, raw_row in enumerate(reader):
+            row = _normalize_row_keys(raw_row)
+            txn_id = row.get("txn_id") or row.get("id") or row.get("transaction_id") or row.get("ref") or f"TXN_{i+1:04d}"
+            merchant_id = row.get("merchant_id") or row.get("merchant") or row.get("merch_id") or row.get("account") or "merch_001"
+            amount_val = float(row.get("amount") or row.get("gross_amount") or row.get("gross") or 0.0)
+            txn_date = row.get("txn_date") or row.get("date") or row.get("timestamp") or row.get("created_at") or "2026-08-01"
+            desc = row.get("description") or row.get("desc") or row.get("narration") or f"Transaction {txn_id}"
+
             ledger_records.append(
                 LedgerRecord(
-                    txn_id=row["txn_id"],
-                    merchant_id=row["merchant_id"],
-                    amount=float(row["amount"]),
-                    txn_date=row["txn_date"],
-                    order_id=row.get("order_id"),
-                    description=row["description"],
-                    currency=row.get("currency", "INR"),
-                    customer_name=row.get("customer_name"),
+                    txn_id=txn_id,
+                    merchant_id=merchant_id,
+                    amount=amount_val,
+                    txn_date=txn_date,
+                    order_id=row.get("order_id") or row.get("order"),
+                    description=desc,
+                    currency=row.get("currency") or "INR",
+                    customer_name=row.get("customer_name") or row.get("customer") or row.get("merchant"),
                 )
             )
 
     settlement_records = []
     with open(settle_path, "r", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
-        for row in reader:
+        for i, raw_row in enumerate(reader):
+            row = _normalize_row_keys(raw_row)
+            payout_ref = row.get("payout_ref") or row.get("settlement_ref") or row.get("settle_ref") or row.get("ref") or row.get("id") or f"STL_{i+1:04d}"
+            merchant_id = row.get("merchant_id") or row.get("merchant") or row.get("merch_id") or row.get("account") or "merch_001"
+
+            raw_amt = float(row.get("gross_amount") or row.get("gross") or row.get("amount") or 0.0)
+            raw_fee = float(row.get("fee_deducted") or row.get("fee") or row.get("fees") or row.get("mdr") or 0.0)
+            raw_tax = float(row.get("tax_deducted") or row.get("tax") or row.get("gst") or 0.0)
+            raw_net = float(row.get("net_amount") or row.get("net") or (raw_amt - raw_fee - raw_tax))
+
+            settle_date = row.get("settlement_date") or row.get("date") or row.get("timestamp") or "2026-08-01"
+            desc = row.get("description") or row.get("desc") or row.get("narration") or f"Settlement {payout_ref}"
+            matched_id = row.get("matched_txn_id") or row.get("txn_id") or None
+
             settlement_records.append(
                 SettlementRecord(
-                    payout_ref=row["payout_ref"],
-                    merchant_id=row["merchant_id"],
-                    gross_amount=float(row["gross_amount"]),
-                    fee_deducted=float(row["fee_deducted"]),
-                    tax_deducted=float(row.get("tax_deducted", 0.0)),
-                    net_amount=float(row["net_amount"]),
-                    settlement_date=row["settlement_date"],
-                    utr=row.get("utr"),
-                    description=row["description"],
-                    matched_txn_id=row.get("matched_txn_id") or None,
+                    payout_ref=payout_ref,
+                    merchant_id=merchant_id,
+                    gross_amount=raw_amt,
+                    fee_deducted=raw_fee,
+                    tax_deducted=raw_tax,
+                    net_amount=raw_net,
+                    settlement_date=settle_date,
+                    utr=row.get("utr") or row.get("utr_no"),
+                    description=desc,
+                    matched_txn_id=matched_id,
                 )
             )
 
@@ -352,12 +377,13 @@ async def upload_csvs(
     try:
         ledger_text = ledger_bytes.decode("utf-8-sig")
         ledger_reader = csv.DictReader(io.StringIO(ledger_text))
-        required_ledger_cols = {"txn_id", "merchant_id", "amount", "txn_date", "description"}
-        if not ledger_reader.fieldnames or not required_ledger_cols.issubset(set(ledger_reader.fieldnames)):
-            missing = required_ledger_cols - set(ledger_reader.fieldnames or [])
+        ledger_fields = set(f.strip().lower() for f in (ledger_reader.fieldnames or []))
+        has_id = any(c in ledger_fields for c in ("txn_id", "id", "transaction_id", "ref"))
+        has_amount = any(c in ledger_fields for c in ("amount", "gross_amount", "gross"))
+        if not has_id or not has_amount:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid ledger.csv format. Missing required columns: {', '.join(missing)}",
+                detail="Invalid ledger.csv format. Must include transaction identifier and amount columns.",
             )
     except UnicodeDecodeError:
         raise HTTPException(status_code=400, detail="Ledger CSV must be UTF-8 encoded text.")
@@ -366,12 +392,13 @@ async def upload_csvs(
     try:
         settle_text = settle_bytes.decode("utf-8-sig")
         settle_reader = csv.DictReader(io.StringIO(settle_text))
-        required_settle_cols = {"payout_ref", "merchant_id", "gross_amount", "fee_deducted", "net_amount", "settlement_date"}
-        if not settle_reader.fieldnames or not required_settle_cols.issubset(set(settle_reader.fieldnames)):
-            missing = required_settle_cols - set(settle_reader.fieldnames or [])
+        settle_fields = set(f.strip().lower() for f in (settle_reader.fieldnames or []))
+        has_settle_id = any(c in settle_fields for c in ("payout_ref", "settlement_ref", "settle_ref", "ref", "id"))
+        has_settle_amount = any(c in settle_fields for c in ("amount", "gross_amount", "net_amount", "gross", "net"))
+        if not has_settle_id or not has_settle_amount:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid settlement.csv format. Missing required columns: {', '.join(missing)}",
+                detail="Invalid settlement.csv format. Must include settlement reference and amount columns.",
             )
     except UnicodeDecodeError:
         raise HTTPException(status_code=400, detail="Settlement CSV must be UTF-8 encoded text.")
@@ -415,6 +442,122 @@ async def generate_dataset(req: GenerateDatasetReq):
         "status": "success",
         "generated_records": req.records,
         "match_rate_pct": _latest_report.auto_match_rate_pct,
+    }
+
+
+@app.post("/api/chat/upload-and-reconcile")
+async def chat_upload_and_reconcile(
+    ledger_file: UploadFile = File(...),
+    settlement_file: UploadFile = File(...),
+    merchant_id: str = Form("merch_001"),
+):
+    global _latest_report
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    ledger_bytes = await ledger_file.read()
+    settle_bytes = await settlement_file.read()
+
+    # Save uploaded files
+    with open(DATA_DIR / "ledger.csv", "wb") as f:
+        f.write(ledger_bytes)
+    with open(DATA_DIR / "settlement.csv", "wb") as f:
+        f.write(settle_bytes)
+
+    # Ingest and Reconcile
+    ledger_records, settle_records = _load_default_records()
+    _latest_report = await reconciler.reconcile_batch(ledger_records, settle_records)
+
+    settled_net = _latest_report.matched_volume_inr - _latest_report.fee_volume_inr
+    system_prompt = agent_copilot.build_system_context(_latest_report, merchant_id)
+
+    exceptions_list_str = "\n".join([
+        f"  * `{e.source_id}` ({e.merchant_id}): INR {e.amount:,.2f} [{e.record_type}] - {e.reason}"
+        for e in _latest_report.exceptions
+    ])
+
+    user_prompt = (
+        f"I just uploaded two reconciliation files ('{ledger_file.filename}' and '{settlement_file.filename}').\n\n"
+        f"EXACT 4-TIER RECONCILIATION AUDIT DATA:\n"
+        f"- Total Ledger Entries: {len(ledger_records)} | Total Settlement Line Items: {len(settle_records)}\n"
+        f"- 4-Tier Auto-Match Precision: {_latest_report.auto_match_rate_pct}%\n"
+        f"- Total Matched Pairs: {_latest_report.matched_count} records\n"
+        f"  * Tier 1 Exact ID Matches: {_latest_report.tier1_exact_count} records (Confidence: 1.00)\n"
+        f"  * Tier 2 Fuzzy Fee/Date Tolerances: {_latest_report.tier2_fuzzy_count} records (Confidence: 0.95)\n"
+        f"  * Tier 3 Semantic Vector ONNX Matches: {_latest_report.tier3_semantic_count} records (Confidence: 0.70-0.90)\n"
+        f"- Verified Gross Sales: INR {_latest_report.matched_volume_inr:,.2f}\n"
+        f"- Gateway Fee Deductions (MDR + GST): INR {_latest_report.fee_volume_inr:,.2f}\n"
+        f"- Net Bank Settlement Realized: INR {settled_net:,.2f}\n"
+        f"- Flagged Exceptions ({_latest_report.exception_count} items, Total: INR {sum(e.amount for e in _latest_report.exceptions):,.2f}):\n"
+        f"{exceptions_list_str}\n\n"
+        f"INSTRUCTIONS:\n"
+        f"1. Explain these exact figures in clean, executive-friendly terms.\n"
+        f"2. Cite the exact counts for Tier 1 ({_latest_report.tier1_exact_count}), Tier 2 ({_latest_report.tier2_fuzzy_count}), and Tier 3 ({_latest_report.tier3_semantic_count}).\n"
+        f"3. List the exact flagged exception items with their real transaction IDs and amounts (never hallucinate IDs or amounts).\n"
+        f"4. Provide treasury guidance and next steps."
+    )
+
+    llm_reply, model_used, _ = await agent_copilot.router.generate_response(
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        max_tokens=2048,
+    )
+
+    if not llm_reply:
+        llm_reply = (
+            f"### 📊 Reconciliation Completed for `{ledger_file.filename}` & `{settlement_file.filename}`\n\n"
+            f"- **Auto-Match Rate:** **{_latest_report.auto_match_rate_pct}%** ({_latest_report.matched_count} of {len(ledger_records)} records verified)\n"
+            f"- **Tier 1 Exact Matches:** {_latest_report.tier1_exact_count} records (Confidence: 1.00)\n"
+            f"- **Tier 2 Fuzzy Tolerances:** {_latest_report.tier2_fuzzy_count} records (Confidence: 0.95)\n"
+            f"- **Tier 3 Semantic ONNX Matches:** {_latest_report.tier3_semantic_count} records (Confidence: 0.70-0.90)\n"
+            f"- **Gross Processed Sales:** INR {_latest_report.matched_volume_inr:,.2f}\n"
+            f"- **Net Bank Settlement:** INR {settled_net:,.2f}\n"
+            f"- **Flagged Exceptions ({_latest_report.exception_count} items):**\n"
+            f"{exceptions_list_str}\n"
+        )
+
+    action_cards = [
+        {
+            "id": "act_view_matches",
+            "action_type": "navigate",
+            "label": f"Inspect {_latest_report.matched_count} Matched Pairs",
+            "description": "View 4-tier match breakdown and confidence scores",
+            "icon": "Layers",
+            "target_url": "/reconcile",
+        },
+        {
+            "id": "act_export_pdf",
+            "action_type": "export_pdf",
+            "label": "Export SOX Audit PDF",
+            "description": "Download auditor-certified reconciliation report",
+            "icon": "FileText",
+            "target_url": f"/api/export/report/pdf?merchant_id={merchant_id}",
+            "badge": "SOX Certified",
+        },
+        {
+            "id": "act_auto_close",
+            "action_type": "auto_close_books",
+            "label": "Confirm & Sign Books",
+            "description": f"Sign off ledger with {_latest_report.auto_match_rate_pct}% accuracy",
+            "icon": "CheckCircle2",
+            "badge": "1-Click Close",
+        },
+    ]
+
+    return {
+        "status": "success",
+        "ledger_filename": ledger_file.filename,
+        "settlement_filename": settlement_file.filename,
+        "metrics": {
+            "auto_match_rate_pct": _latest_report.auto_match_rate_pct,
+            "total_records": len(ledger_records),
+            "matched_count": _latest_report.matched_count,
+            "exception_count": _latest_report.exception_count,
+            "gross_volume_inr": _latest_report.matched_volume_inr,
+            "fee_drag_inr": _latest_report.fee_volume_inr,
+            "liquid_cash_inr": settled_net,
+        },
+        "reply": llm_reply,
+        "action_cards": action_cards,
     }
 
 

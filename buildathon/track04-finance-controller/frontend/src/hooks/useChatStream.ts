@@ -64,6 +64,10 @@ export function useChatStream() {
               });
             } else if (payload.type === 'chunk') {
               appendChunk(aiMessageId, payload.content);
+            } else if (payload.type === 'actions') {
+              updateMessage(aiMessageId, {
+                action_cards: payload.actions,
+              });
             }
           } catch {
             // raw chunk fallback

@@ -88,7 +88,10 @@ export const ReconcileExplorer: React.FC = () => {
         m.settlement_payout_ref.toLowerCase().includes(query) ||
         m.merchant_id.toLowerCase().includes(query);
 
-      const matchT = tierFilter === 'all' || m.match_tier === tierFilter;
+      const matchT =
+        tierFilter === 'all' ||
+        m.match_tier === tierFilter ||
+        m.match_tier.toLowerCase().includes(tierFilter.toLowerCase());
 
       return matchQ && matchT;
     });
@@ -103,7 +106,7 @@ export const ReconcileExplorer: React.FC = () => {
             4-Tier Reconciled Matches Explorer
           </h1>
           <p className="text-xs text-gray-500">
-            Sorted &amp; paginated matching results across deterministic and semantic layers
+            Sorted &amp; paginated matching results across deterministic and semantic layers ({filteredMatches.length} verified pairs)
           </p>
         </div>
         <div className="flex items-center space-x-2">
@@ -132,10 +135,10 @@ export const ReconcileExplorer: React.FC = () => {
             onChange={(e) => setTierFilter(e.target.value)}
             className="px-2.5 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-[4px] font-mono text-gray-700 focus:outline-none focus:border-black"
           >
-            <option value="all">All Tiers</option>
-            <option value="tier1_exact">Tier 1 Exact</option>
-            <option value="tier2_fuzzy">Tier 2 Fuzzy</option>
-            <option value="tier3_semantic">Tier 3 Semantic</option>
+            <option value="all">All Tiers ({report?.matches?.length || 0})</option>
+            <option value="tier1">Tier 1: Exact ID (1.00)</option>
+            <option value="tier2">Tier 2: Fuzzy Tolerance (0.95)</option>
+            <option value="tier3">Tier 3: Semantic ONNX (0.80+)</option>
           </select>
         </div>
       </div>
